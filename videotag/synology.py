@@ -111,9 +111,10 @@ class PhotosClient:
 
     # -- descriptions ----------------------------------------------------------
 
-    def item_description(self, item_id: int) -> str:
+    def item_description(self, item_id: int) -> str | None:
+        """The item's description, or None when Photos no longer has the item."""
         data = self._call("SYNO.Foto.Browse.Item", "get", id=_id_list(item_id), additional='["description"]')
-        return data["list"][0]["additional"]["description"]
+        return data["list"][0]["additional"]["description"] if data.get("list") else None
 
     def set_description(self, item_id: int, text: str) -> None:
         """Photos stores the text exactly as sent; an empty description has to be sent as a JSON empty string."""

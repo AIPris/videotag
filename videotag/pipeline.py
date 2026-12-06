@@ -13,7 +13,7 @@ from .descriptions import execute_descriptions, plan_description_changes, sync_d
 from .evidence import Evidence
 from .facelinks import FaceAction, execute_faces, plan_face_changes, sync_face_feedback, verify_links
 from .faces import FaceEngine
-from .library import load_library
+from .library import Library, load_library
 from .live import LiveRun
 from .matcher import PersonModel, Sighting, best_hit, match_video, threshold_range, valid_threshold
 from .references import build_references
@@ -22,7 +22,7 @@ from .sampling import Sampling
 from .scanner import frame_crop
 from .slices import Slice, SliceError, album_video_ids, pick_videos
 from .state import State
-from .synology import PhotosClient
+from .synology import PhotosClient, SynologyError
 from .tagging import confident_videos, execute, plan_tag_changes, sync_feedback
 
 log = logging.getLogger("videotag")
@@ -57,6 +57,31 @@ def _videos_to_analyse(videos: list[dict], options: RunOptions, album: set[int] 
     picked = pick_videos(videos, chosen, album_item_ids=album, analysed=lambda video: is_analysed(video, options.describe))
     log.info(slice_message(len(picked), len(videos)))  # runlog.py counts progress against this
     return picked
+
+
+def _forget_deleted_videos(state: State, library: Library) -> None:
+    """Drop the records of videos that are gone from Photos (the user deleted a copy, as the dashboard suggests for
+    twins), so nothing asks Photos about them again. A listing without any video is not taken for a library whose
+    videos were all deleted: that would cost every record."""
+    if not library.videos:
+        return
+    gone = state.tracked_videos() - {item["id"] for item in library.photos + library.videos}
+    if gone:
+        state.forget(gone)
+        log.info("forgot the records of %d video(s) that are no longer in the library: %s", len(gone),
+                 ", ".join(map(str, sorted(gone))))
+
+
+def _faces_of(client: PhotosClient, video_ids: set[int]) -> dict[int, list[dict]]:
+    """The face records Photos holds on each video. A video it cannot answer for (deleted since the listing) is left out,
+    so its links are left alone this run, instead of ending the run."""
+    found = {}
+    for video_id in sorted(video_ids):
+        try:
+            found[video_id] = client.item_faces(video_id)
+        except SynologyError as exc:
+            log.warning("faces of video %d could not be read, its face links are left alone this run: %s", video_id, exc)
+    return found
 
 
 def _link_positions(face_actions: list[FaceAction], frame_faces_by_video: dict[int, list[list]],
@@ -103,9 +128,10 @@ def run(client: PhotosClient, engine: FaceEngine, describer: Describer | None, o
     log.info("library: %d photos, %d videos", len(library.photos), len(library.videos))  # cue for runlog.py: analysis starts
     videos = _videos_to_analyse(library.videos, options, album)
 
+    _forget_deleted_videos(state, library)
     people = {model.person_id: model.name for model in models}
     sync_feedback(state, library.videos, people)
-    faces_by_video = {video_id: client.item_faces(video_id) for video_id in {video for video, _ in state.faces}}
+    faces_by_video = _faces_of(client, {video for video, _ in state.faces})
     sync_face_feedback(state, faces_by_video)
     sync_description_feedback(state, library.videos)
 
@@ -158,9 +184,9 @@ def run(client: PhotosClient, engine: FaceEngine, describer: Describer | None, o
 
     desired = {(video_id, person_id) for person_id, name in people.items()
                for video_id in confident_videos(person_id, name, library.videos, actions)}
-    for video_id in {video for video, _ in desired} - set(faces_by_video):
-        faces_by_video[video_id] = client.item_faces(video_id)
-    face_actions = plan_face_changes(desired, state, faces_by_video)
+    faces_by_video.update(_faces_of(client, {video for video, _ in desired} - set(faces_by_video)))
+    unanswered = {video for video, _ in desired | set(state.faces)} - set(faces_by_video)
+    face_actions = [a for a in plan_face_changes(desired, state, faces_by_video) if a.video_id not in unanswered]
     for face_action in face_actions:
         log.info("plan: %s face of person %d on video %d", face_action.kind, face_action.person_id, face_action.video_id)
 

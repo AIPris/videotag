@@ -125,13 +125,13 @@ def execute_descriptions(client: PhotosClient, state: State, actions: list[Descr
 def delete_descriptions(client: PhotosClient, state: State) -> int:
     """Remove every block this tool wrote, keeping whatever else is in the descriptions.
 
-    A block the user edited is theirs by now and stays.
+    A block the user edited is theirs by now and stays. The record of a video that is gone from Photos is dropped.
     """
     removed = 0
     for video_id, written in list(state.descriptions.items()):
         try:
             current = client.item_description(video_id)
-            if extract_block(current) == written:
+            if current is not None and extract_block(current) == written:
                 client.set_description(video_id, strip_block(current))
         except SynologyError as exc:
             log.error("removing the description block of video %d failed: %s", video_id, exc)

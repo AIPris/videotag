@@ -73,6 +73,20 @@ class State:
                    {int(video): block for video, block in raw.get("descriptions", {}).items()},
                    set(raw.get("description_rejected", [])), _saved=text)
 
+    def tracked_videos(self) -> set[int]:
+        """Every video the state holds a record of."""
+        return ({tag.item_id for tag in self.written} | {video for video, _ in self.rejected | self.confirmed}
+                | {video for video, _ in self.faces} | set(self.descriptions) | self.description_rejected)
+
+    def forget(self, video_ids: set[int]) -> None:
+        """Drop every record of these videos: what was written on them, and what the user did about it."""
+        self.written = [tag for tag in self.written if tag.item_id not in video_ids]
+        self.rejected = {pair for pair in self.rejected if pair[0] not in video_ids}
+        self.confirmed = {pair for pair in self.confirmed if pair[0] not in video_ids}
+        self.faces = {pair: face for pair, face in self.faces.items() if pair[0] not in video_ids}
+        self.descriptions = {video: block for video, block in self.descriptions.items() if video not in video_ids}
+        self.description_rejected -= video_ids
+
     def save(self) -> None:
         """Write the state whole, never in place, after keeping the previous one as the backup. That one comes from
         memory, not from the file, so a damaged file is never kept as the backup."""

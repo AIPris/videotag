@@ -136,7 +136,7 @@ class FakeClient:
         self.descriptions[item_id] = text
 
     def item_description(self, item_id):
-        return self.descriptions[item_id]
+        return self.descriptions.get(item_id)  # None: Photos no longer has the item, as PhotosClient answers
 
 
 def test_executing_writes_the_text_and_remembers_the_block(tmp_path):
@@ -172,3 +172,11 @@ def test_undo_removes_only_our_block_and_keeps_the_users_text(tmp_path):
     state = State(tmp_path / "state.json", descriptions={1: block, 2: block, 3: block})
     assert delete_descriptions(client, state) == 3
     assert client.descriptions == {1: "Mine.", 2: "", 3: "Mine only."} and state.descriptions == {}
+
+
+def test_undo_drops_the_record_of_a_video_that_is_gone_and_carries_on(tmp_path):
+    block = render_block(CAT)
+    client = FakeClient({2: block})
+    state = State(tmp_path / "state.json", descriptions={1: block, 2: block})
+    assert delete_descriptions(client, state) == 2
+    assert client.descriptions == {2: ""} and state.descriptions == {}

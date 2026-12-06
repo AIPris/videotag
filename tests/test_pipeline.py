@@ -16,7 +16,7 @@ from videotag.matcher import PersonModel
 from videotag.references import ReferenceSet, Source
 from videotag.sampling import PRESETS
 from videotag.slices import Slice, SliceError
-from videotag.state import State
+from videotag.state import State, WrittenTag
 from videotag.synology import SynologyError
 
 
@@ -289,6 +289,49 @@ def test_a_failing_check_of_the_face_links_does_not_keep_the_descriptions_and_th
         run(client, state, apply=True)
     assert "EN: A cat." in client.descriptions[1] and client.album_adds == [(900, [1])]
     assert any(r.levelname == "WARNING" and "SYNO.Foto.Browse.Item.list failed" in r.getMessage() for r in caplog.records)
+
+
+def test_the_records_of_videos_deleted_in_photos_are_dropped_without_asking_photos_about_them(tmp_path, monkeypatch, caplog):
+    """Video 99 carried our tag, face link and description; the user had confirmed someone on 98. Both are gone."""
+    prepare(monkeypatch)
+    client, asked = RecordingClient(), []
+    def item_faces(video_id):
+        asked.append(video_id)
+        if video_id in (98, 99):
+            raise SynologyError("SYNO.Foto.Browse.Item.list_face failed with error code 620", 620)
+        return RecordingClient.item_faces(client, video_id)
+    client.item_faces = item_faces
+    state = State(tmp_path / "state.json", [WrittenTag(99, 7, 42, "Alice", "auto", "2026-01-01")], {(99, 8)}, {(98, 7)},
+                  None, {(99, 7): 305}, {99: "[vt]\nEN: x\n[/vt]"}, {98})
+    with caplog.at_level("INFO", logger="videotag"):
+        run(client, state, apply=True)
+    assert 98 not in asked and 99 not in asked
+    loaded = State.load(tmp_path / "state.json")
+    assert [tag.item_id for tag in loaded.written] == [1] and loaded.faces == {(1, 7): 301} and list(loaded.descriptions) == [1]
+    assert loaded.rejected == set() and loaded.confirmed == set() and loaded.description_rejected == set()
+    assert "forgot the records of 2 video(s) that are no longer in the library" in caplog.text
+
+
+def test_a_listing_without_any_video_is_never_taken_for_a_library_whose_videos_were_all_deleted(tmp_path, monkeypatch):
+    prepare(monkeypatch)
+    monkeypatch.setattr(pipeline, "load_library", lambda client: Library([], []))
+    client, state = RecordingClient(), State(tmp_path / "state.json", faces={(99, 7): 305}, confirmed={(98, 7)})
+    client.faces[99] = [{"face_id": 305, "person_id": 7}]
+    run(client, state, apply=False)
+    assert state.faces == {(99, 7): 305} and state.confirmed == {(98, 7)}
+
+
+def test_a_video_whose_faces_photos_cannot_answer_for_is_left_alone_and_the_run_goes_on(tmp_path, monkeypatch, caplog):
+    """Deleted after the listing, a moment before the faces were asked for."""
+    prepare(monkeypatch)
+    client, state = RecordingClient(), State(tmp_path / "state.json")
+    def gone(video_id):
+        raise SynologyError("SYNO.Foto.Browse.Item.list_face failed with error code 620", 620)
+    client.item_faces = gone
+    with caplog.at_level("INFO", logger="videotag"):
+        run(client, state, apply=True)
+    assert client.added == [(1, 42)] and client.faces == {} and "EN: A cat." in client.descriptions[1]
+    assert "faces of video 1 could not be read" in caplog.text
 
 
 def test_an_applied_run_writes_the_bilingual_description_block(tmp_path, monkeypatch):
