@@ -7,7 +7,6 @@ that made it. It is reused whatever rule is in use now: changing the preset only
 Results made before presets existed carry the sampling rate at the end of their key instead of a stored rule. They are
 still read, as the uniform rule of that rate.
 """
-import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +15,7 @@ import numpy as np
 from .config import STATE_DIR
 from .faces import MODEL_VERSION, Face
 from .sampling import Sampling
+from .storage import DAMAGED, write_atomically
 
 FACES_DIR = STATE_DIR / "faces"
 EMBEDDING_SIZE = 128
@@ -52,15 +52,20 @@ def _sampling_of(stored_key: str, data, key: str) -> Sampling | None:
 
 
 def load(video_id: int, video: dict) -> Result | None:
+    """The saved result for this file, or None when the video has to be analysed: none saved, one for another file or
+    other face models, or one that cannot be read (the analysis then replaces it)."""
     path = FACES_DIR / f"{video_id}.npz"
     if not path.exists():
         return None
     key = file_key(video)
-    with np.load(path) as data:
-        sampling = _sampling_of(str(data["key"]), data, key)
-        if sampling is None:
-            return None
-        counts, embeddings, boxes = data["counts"], data["embeddings"], data["boxes"]
+    try:
+        with np.load(path) as data:
+            sampling = _sampling_of(str(data["key"]), data, key)
+            if sampling is None:
+                return None
+            counts, embeddings, boxes = data["counts"], data["embeddings"], data["boxes"]
+    except (OSError, *DAMAGED):
+        return None
     if counts.size == 0:
         return Result([], sampling)
     faces = [Face(embedding, float((box[2] - box[0]) * (box[3] - box[1])), tuple(float(v) for v in box))
@@ -81,16 +86,15 @@ def summaries(folder: Path | None = None) -> list[Summary]:
                     continue
                 rule = old_rate[0] if old_rate else str(data["sampling"])
                 found.append(Summary(int(path.stem), Sampling.parse(rule), int(data["counts"].size)))
-        except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        except (OSError, *DAMAGED):
             continue
     return found
 
 
 def save(video_id: int, video: dict, frame_faces: list[list[Face]], sampling: Sampling) -> None:
-    FACES_DIR.mkdir(parents=True, exist_ok=True)
     counts = np.array([len(faces) for faces in frame_faces], dtype=np.int32)
     flat = [face for faces in frame_faces for face in faces]
     embeddings = np.stack([f.embedding for f in flat]).astype(np.float32) if flat else np.empty((0, EMBEDDING_SIZE), np.float32)
     boxes = np.array([f.box for f in flat], dtype=np.float32).reshape(-1, 4)
-    np.savez_compressed(FACES_DIR / f"{video_id}.npz", key=file_key(video), sampling=sampling.spec, counts=counts,
-                        embeddings=embeddings, boxes=boxes)
+    write_atomically(FACES_DIR / f"{video_id}.npz", lambda out: np.savez_compressed(
+        out, key=file_key(video), sampling=sampling.spec, counts=counts, embeddings=embeddings, boxes=boxes))

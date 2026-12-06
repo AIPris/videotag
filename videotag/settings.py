@@ -6,11 +6,11 @@ run covers (a limit, a slice, an album), so a saved file cannot switch on writin
 scheduled run. A file that holds such a choice, or anything else it does not know, is refused rather than ignored.
 """
 import json
-import os
 from dataclasses import asdict, dataclass
 
 from . import config
 from .sampling import DEFAULT_PRESET, PRESETS
+from .storage import write_text_atomically
 
 PER_RUN_CHOICES = ("apply", "mode", "max_writes", "limit", "new_only", "album", "album_id", "reanalyse")
 
@@ -60,11 +60,8 @@ def from_dict(raw: dict, name: str = "settings") -> Settings:
 
 
 def save(chosen: Settings, path=None) -> None:
-    path = path or config.SETTINGS_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    scratch = path.with_name(path.name + ".part")
-    scratch.write_text(json.dumps(asdict(chosen), indent=2), encoding="utf-8")
-    os.replace(scratch, path)  # a run that starts meanwhile reads the old file or the new one, never half of one
+    # a run that starts meanwhile reads the old file or the new one, never half of one
+    write_text_atomically(path or config.SETTINGS_FILE, json.dumps(asdict(chosen), indent=2))
 
 
 def resolve(saved: Settings, preset: str | None, describe: bool | None) -> Settings:

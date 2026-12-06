@@ -1,12 +1,17 @@
+import contextlib
+import io
 import os
 import threading
 import time
+from unittest import mock
 
+import numpy as np
 import pytest
 
-from videotag import descache
+from videotag import descache, facecache, refcache
 from videotag.describe import Description
 from videotag.lock import AlreadyRunning, single_run, taken_at
+from videotag.sampling import PRESETS
 from videotag.state import State, StateError, WrittenTag
 
 
@@ -117,3 +122,150 @@ def test_a_lock_without_a_record_was_taken_when_it_was_last_written(tmp_path):
     os.utime(lock, (1_000, 1_000))
     assert taken_at(lock) == 1_000
     assert taken_at(tmp_path / "missing.lock") is None
+
+
+# -- damaged files and writes cut short ------------------------------------------------------------------------------
+
+class Killed(BaseException):
+    """The process dies here: nothing after this point runs (a BaseException, so no `except Exception` sees it)."""
+
+
+class _DyingFile:
+    """A file being written when the process is killed: its first bytes reach the disk, then nothing more."""
+
+    def __init__(self, handle):
+        self._handle = handle
+
+    def write(self, data):
+        self._handle.write(data[:8])
+        self._handle.flush()
+        raise Killed
+
+    def __getattr__(self, name):
+        return getattr(self._handle, name)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self._handle.close()
+
+
+@contextlib.contextmanager
+def killed_while_writing():
+    """Whatever the code under test writes, the process is killed in the middle of it."""
+    real_open, opened = io.open, []
+
+    def dying_open(file, mode="r", *args, **kwargs):
+        handle = real_open(file, mode, *args, **kwargs)
+        if not any(flag in mode for flag in "wax"):
+            return handle
+        opened.append(handle)
+        return _DyingFile(handle)
+
+    try:
+        with mock.patch("io.open", dying_open), pytest.raises(Killed):
+            yield
+    finally:
+        for handle in opened:  # a dead process holds no file open
+            handle.close()
+
+
+@pytest.fixture
+def stores(tmp_path, monkeypatch):
+    monkeypatch.setattr(facecache, "FACES_DIR", tmp_path / "faces")
+    monkeypatch.setattr(descache, "DESCRIBE_DIR", tmp_path / "describe")
+    monkeypatch.setattr(refcache, "REFS_DIR", tmp_path / "reffaces")
+    return tmp_path
+
+
+CLIP = {"id": 7, "filesize": 10, "time": 1}
+PHOTO = {"id": 11, "filesize": 10, "time": 1}
+CAT = Description("A cat.", "Eine Katze.", ("cat",), ("Katze",), ("cat",), ("Katze",))
+DAMAGE = {"empty": lambda data: b"", "truncated": lambda data: data[:len(data) // 2]}
+
+
+def damage(path, how):
+    path.write_bytes(DAMAGE[how](path.read_bytes()))
+
+
+@pytest.mark.parametrize("how", DAMAGE)
+def test_a_damaged_face_cache_entry_is_a_miss_for_the_run_and_the_dashboard_and_is_replaced(stores, how):
+    facecache.save(7, CLIP, [[]], PRESETS["thorough"])
+    damage(stores / "faces" / "7.npz", how)
+    assert facecache.load(7, CLIP) is None and facecache.summaries() == []
+    facecache.save(7, CLIP, [[], []], PRESETS["thorough"])  # analysed again
+    assert facecache.load(7, CLIP).faces == [[], []]
+
+
+@pytest.mark.parametrize("how", DAMAGE)
+def test_a_damaged_description_cache_entry_is_a_miss(stores, how):
+    descache.save(7, "key", CAT)
+    damage(stores / "describe" / "7.json", how)
+    assert descache.load(7, "key") == (False, None)
+
+
+@pytest.mark.parametrize("how", DAMAGE)
+def test_a_damaged_reference_face_entry_is_a_miss(stores, how):
+    refcache.save(PHOTO, [np.ones(128, np.float32)])
+    damage(stores / "reffaces" / "11.npz", how)
+    assert refcache.load(PHOTO) is None
+
+
+def test_a_face_cache_save_cut_short_leaves_the_previous_entry(stores):
+    facecache.save(7, CLIP, [[]], PRESETS["thorough"])
+    with killed_while_writing():
+        facecache.save(7, CLIP, [[], [], []], PRESETS["thorough"])
+    assert facecache.load(7, CLIP).faces == [[]]
+
+
+def test_a_description_cache_save_cut_short_leaves_the_previous_entry(stores):
+    descache.save(7, "key", CAT)
+    with killed_while_writing():
+        descache.save(7, "key", None)
+    assert descache.load(7, "key") == (True, CAT)
+
+
+def test_a_state_save_cut_short_leaves_the_previous_complete_state(tmp_path):
+    state = State(tmp_path / "state.json", rejected={(1, 2)})
+    state.save()
+    state.rejected.add((3, 4))
+    with killed_while_writing():
+        state.save()
+    assert State.load(tmp_path / "state.json").rejected == {(1, 2)}
+
+
+def test_a_damaged_state_file_falls_back_to_the_copy_from_before_the_last_change(tmp_path, caplog):
+    path = tmp_path / "state.json"
+    state = State(path, rejected={(1, 2)})
+    state.save()
+    state.rejected.add((3, 4))
+    state.save()
+    path.write_text('{"written": [', encoding="utf-8")  # broken by an editor
+    with caplog.at_level("WARNING", logger="videotag"):
+        recovered = State.load(path)
+    assert recovered.rejected == {(1, 2)} and recovered.path == path
+    assert "state.json.bak" in caplog.text
+
+
+def test_a_damaged_state_file_without_a_usable_copy_still_stops_the_run(tmp_path):
+    path = tmp_path / "state.json"
+    path.write_text('{"written": [', encoding="utf-8")
+    with pytest.raises(StateError, match="unreadable"):
+        State.load(path)
+    (tmp_path / "state.json.bak").write_text("", encoding="utf-8")
+    with pytest.raises(StateError, match="unreadable"):
+        State.load(path)
+
+
+def test_the_copy_is_always_a_complete_earlier_state_even_after_a_fallback(tmp_path):
+    path = tmp_path / "state.json"
+    state = State(path, rejected={(1, 2)})
+    state.save()
+    state.save()
+    path.write_text("broken", encoding="utf-8")
+    recovered = State.load(path)
+    recovered.rejected.add((5, 6))
+    recovered.save()  # the broken file is never kept as the copy
+    assert State.load(tmp_path / "state.json.bak").rejected == {(1, 2)}
+    assert State.load(path).rejected == {(1, 2), (5, 6)}

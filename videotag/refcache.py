@@ -5,13 +5,11 @@ The faces of a photo do not change unless the photo does, so they are kept per p
 a new person, a new photo or a changed one only costs its own photos. An entry is used only for the same file (size and
 time) and the same face models.
 """
-import os
-import zipfile
-
 import numpy as np
 
 from .config import STATE_DIR
 from .faces import MODEL_VERSION
+from .storage import DAMAGED, write_atomically
 
 REFS_DIR = STATE_DIR / "reffaces"
 EMBEDDING_SIZE = 128
@@ -30,15 +28,10 @@ def load(photo: dict) -> list[np.ndarray] | None:
             if str(data["key"]) != _key(photo):
                 return None
             return list(data["embeddings"])
-    except (OSError, ValueError, KeyError, zipfile.BadZipFile):  # missing, or half written by a run that was killed
+    except (OSError, *DAMAGED):  # missing, or damaged
         return None
 
 
 def save(photo: dict, embeddings: list[np.ndarray]) -> None:
-    REFS_DIR.mkdir(parents=True, exist_ok=True)
     stacked = np.stack(embeddings).astype(np.float32) if embeddings else np.empty((0, EMBEDDING_SIZE), np.float32)
-    path = REFS_DIR / f"{photo['id']}.npz"
-    scratch = path.with_name(path.name + ".part")
-    with scratch.open("wb") as out:
-        np.savez_compressed(out, key=_key(photo), embeddings=stacked)
-    os.replace(scratch, path)
+    write_atomically(REFS_DIR / f"{photo['id']}.npz", lambda out: np.savez_compressed(out, key=_key(photo), embeddings=stacked))

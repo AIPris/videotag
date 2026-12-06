@@ -160,9 +160,11 @@ Things to decide, and know:
   ```powershell
   $action   = New-ScheduledTaskAction -Execute "C:\Path\To\python.exe" -Argument "-I -m videotag run --apply"
   $trigger  = New-ScheduledTaskTrigger -Daily -At 3am
-  $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 6)
+  $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 24)
   Register-ScheduledTask -TaskName videotag -Action $action -Trigger $trigger -Settings $settings
   ```
+
+  Keep the time limit longer than a first pass, which can take half a day on a large library; it is only there to stop a run that hangs. A run that is stopped anyway picks up where it left off, and the lock it leaves behind counts as left over once nobody has refreshed it for 6 hours (see below).
 - **Overlap.** A run holds a lock (`state\run.lock`); a second start while one is running exits with code 2 and does nothing. A running pass refreshes the lock every minute; a lock nobody has refreshed for 6 hours is treated as left over from a crash.
 - **Safety.** Run it without `--apply` for a few days first and read the log, then switch.
 
@@ -324,7 +326,7 @@ pip uninstall videotag
 | `PyTorch cannot see a CUDA GPU` | Install a CUDA build of torch (`pip install torch --index-url https://download.pytorch.org/whl/cu128`), update the driver, or use `--no-describe`. |
 | CUDA out of memory | Another program is using the GPU. Close it; the model needs about 9 GB. |
 | `skipped: another run holds run.lock` (exit 2) | A run is in progress. If none is, delete `state\run.lock` (it is also ignored once nobody has refreshed it for 6 hours). |
-| `state file ... is unreadable` | `state\state.json` was edited with a tool that broke it. Restore your backup. Deleting it makes the tool forget which tags are its own. |
+| `state file ... is unreadable` | `state\state.json` was edited with a tool that broke it, and `state\state.json.bak` (the state before the last change, which the tool falls back to on its own) cannot be read either. Restore your backup. Deleting it makes the tool forget which tags are its own. |
 | `login failed` or error code 4xx at startup | Wrong or changed password: `videotag credentials set`. Wrong address: it must be `https://...`. Private certificate: set `VIDEOTAG_CA_BUNDLE`. |
 | Log shows `add_face ... answered code 117` | Normal for videos whose Photos thumbnail is unusable (some HEVC clips). The tool reads the faces back and only counts what was really stored. |
 | A video is not on the person's People page | Look in the log for a `linked to person ... but Photos does not list it` warning. Check that the video carries the tag `Name` (only confident or confirmed matches are linked). |

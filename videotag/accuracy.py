@@ -6,7 +6,6 @@ confident tags are allowed, how similar the person's own faces are to each other
 other named people's faces are to them, and which pairs of people the matcher would mix up.
 """
 import json
-import os
 from collections import Counter
 from collections.abc import Callable
 from datetime import datetime
@@ -17,6 +16,7 @@ import numpy as np
 from .calibration import leave_one_out, stranger_scores
 from .matcher import DEFAULT_MATCH, PersonModel, face_similarity
 from .references import ReferenceSet
+from .storage import write_text_atomically
 
 ACCURACY_NAME = "accuracy.json"  # beside the reports, but not one (reports are run-*.json)
 
@@ -77,7 +77,5 @@ def report(sets: list[ReferenceSet], models: list[PersonModel]) -> dict:
 
 
 def save(path: Path, result: dict, clock: Callable[[], datetime] = datetime.now) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    scratch = path.with_name(path.name + ".part")
-    scratch.write_text(json.dumps({"time": clock().strftime("%Y-%m-%dT%H:%M:%S"), **result}, indent=2), encoding="utf-8")
-    os.replace(scratch, path)  # a dashboard reading meanwhile sees the old file or the new one
+    # a dashboard reading meanwhile sees the old file or the new one
+    write_text_atomically(path, json.dumps({"time": clock().strftime("%Y-%m-%dT%H:%M:%S"), **result}, indent=2))
