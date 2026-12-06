@@ -33,4 +33,7 @@ def video_frames(client: PhotosClient, video: dict, sampling: Sampling) -> Itera
 def frame_crop(client: PhotosClient, video: dict, sampling: Sampling, sighting: Sighting) -> bytes:
     """The face of a sighting as a JPEG. `sampling` must be the rule the sighting's frame index was counted under."""
     with video_frames(client, video, sampling) as frames:
+        if not 0 <= sighting.frame_index < len(frames):
+            raise ValueError(f"frame {sighting.frame_index} of video {video['id']} is not among its {len(frames)} frames "
+                             f"under the rule {sampling.spec}")
         return crop_jpeg(frames[sighting.frame_index], sighting.box)

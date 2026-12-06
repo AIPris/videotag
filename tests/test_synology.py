@@ -1,22 +1,170 @@
 """PhotosClient, the HTTP client, against a fake HTTP session: no network."""
 import pytest
+import requests
 
+from videotag import synology
 from videotag.credentials import Credentials
-from videotag.synology import PhotosClient
+from videotag.synology import PhotosClient, SynologyError
 
 LOGIN = Credentials("svc-account", "s3cret-pass", "https://nas.example.com")
+SID = "SECRET-SESSION-ID"
+SECRETS = (SID, "s3cret-pass", "nas.example.com", "webapi")  # what no error message may carry
 
 
-@pytest.fixture
-def client():
-    return PhotosClient(LOGIN)
+class Answer:
+    """One HTTP answer: a JSON payload, or a stream of chunks (an exception among them breaks the stream)."""
+
+    def __init__(self, payload=None, chunks=(), content_type="application/json", status=200):
+        self.payload, self.chunks, self.status = payload, chunks, status
+        self.headers = {"Content-Type": content_type}
+
+    def json(self):
+        if isinstance(self.payload, Exception):
+            raise self.payload
+        return self.payload
+
+    def raise_for_status(self):
+        if self.status >= 400:
+            raise requests.HTTPError(f"{self.status} Server Error for url: https://nas.example.com/webapi/entry.cgi?_sid={SID}")
+
+    def iter_content(self, size):
+        for chunk in self.chunks:
+            if isinstance(chunk, BaseException):
+                raise chunk
+            yield chunk
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
 
 
-def test_the_description_of_an_item_photos_no_longer_has_is_none(client, monkeypatch):
-    monkeypatch.setattr(client, "_call", lambda api, method, **params: {"list": []})
+class FakeHTTP:
+    """Stands in for requests.Session: answers in order, and keeps what was asked."""
+
+    def __init__(self, *answers):
+        self.answers, self.asked = list(answers), []
+
+    def post(self, url, **kwargs):
+        return self._answer(url, kwargs)
+
+    def get(self, url, **kwargs):
+        return self._answer(url, kwargs)
+
+    def _answer(self, url, kwargs):
+        self.asked.append(kwargs.get("data") or kwargs.get("params"))
+        answer = self.answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
+
+
+def ok(**data):
+    return Answer({"success": True, "data": data})
+
+
+def client_with(*answers) -> tuple[PhotosClient, FakeHTTP]:
+    """A client that is logged in (session SID) and talks to a fake NAS giving these answers."""
+    http = FakeHTTP(ok(sid=SID, synotoken="token"), *answers)
+    client = PhotosClient(LOGIN)
+    client._http = http
+    client.__enter__()
+    return client, http
+
+
+def leaks(message: str) -> list[str]:
+    return [secret for secret in SECRETS if secret in message]
+
+
+# -- reading ------------------------------------------------------------------------------------------------------
+
+def test_the_description_of_an_item_photos_no_longer_has_is_none():
+    client, _ = client_with(ok(list=[]))
     assert client.item_description(99) is None
 
 
-def test_the_description_of_an_item_is_its_text(client, monkeypatch):
-    monkeypatch.setattr(client, "_call", lambda api, method, **params: {"list": [{"additional": {"description": "Mine."}}]})
+def test_the_description_of_an_item_is_its_text():
+    client, _ = client_with(ok(list=[{"additional": {"description": "Mine."}}]))
     assert client.item_description(1) == "Mine."
+
+
+@pytest.mark.parametrize("total", [0, 2, 3, 6, 7])
+def test_a_listing_is_returned_whole_whatever_its_size_including_an_exact_multiple_of_the_page(monkeypatch, total):
+    monkeypatch.setattr(synology, "PAGE_SIZE", 3)
+    rows = [{"id": n} for n in range(total)]
+    pages = [rows[start:start + 3] for start in range(0, total + 1, 3)]  # a full last page is followed by an empty one
+    client, http = client_with(*[ok(list=page) for page in pages])
+    assert client.items() == rows
+    assert [asked["offset"] for asked in http.asked[1:]] == [3 * n for n in range(len(pages))]
+
+
+# -- errors never carry the session id, the password or the address ---------------------------------------------
+
+def test_a_request_that_fails_on_the_way_says_so_without_the_address_or_the_session():
+    failure = requests.ConnectionError(f"HTTPSConnectionPool(host='nas.example.com'): /webapi/entry.cgi?_sid={SID}")
+    client, _ = client_with(failure)
+    with pytest.raises(SynologyError) as raised:
+        client.tags()
+    assert "ConnectionError" in str(raised.value) and leaks(str(raised.value)) == []
+
+
+def test_an_error_answer_gives_its_code_and_nothing_else():
+    client, _ = client_with(Answer({"success": False, "error": {"code": 119}}))
+    with pytest.raises(SynologyError) as raised:
+        client.tags()
+    assert raised.value.code == 119 and "119" in str(raised.value) and leaks(str(raised.value)) == []
+
+
+def test_an_answer_that_is_not_json_is_an_error_without_secrets():
+    client, _ = client_with(Answer(ValueError(f"Expecting value: {SID}")))
+    with pytest.raises(SynologyError) as raised:
+        client.tags()
+    assert leaks(str(raised.value)) == []
+
+
+def test_a_failed_login_never_shows_the_password():
+    client = PhotosClient(LOGIN)
+    client._http = FakeHTTP(requests.ConnectionError("POST https://nas.example.com/webapi/auth.cgi passwd=s3cret-pass"))
+    with pytest.raises(SynologyError) as raised:
+        client.__enter__()
+    assert leaks(str(raised.value)) == []
+
+
+def test_a_failed_crop_upload_never_shows_the_session():
+    client, _ = client_with(requests.ConnectionError(f"https://nas.example.com/webapi/entry.cgi?_sid={SID}"))
+    with pytest.raises(SynologyError) as raised:
+        client.upload_face_crop(301, b"jpeg")
+    assert leaks(str(raised.value)) == []
+
+
+# -- downloads ------------------------------------------------------------------------------------------------------
+
+def test_a_download_streams_the_file_to_its_place(tmp_path):
+    client, _ = client_with(Answer(chunks=[b"abc", b"def"], content_type="video/mp4"))
+    assert client.download(1, tmp_path / "clip.mp4").read_bytes() == b"abcdef"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["clip.mp4"]
+
+
+@pytest.mark.parametrize("breaks", [requests.ConnectionError(f"https://nas.example.com/?_sid={SID}"),
+                                    OSError(28, "No space left on device")])
+def test_a_download_that_breaks_off_leaves_neither_the_file_nor_a_part(tmp_path, breaks):
+    client, _ = client_with(Answer(chunks=[b"abc", breaks], content_type="video/mp4"))
+    with pytest.raises((SynologyError, OSError)) as raised:
+        client.download(1, tmp_path / "clip.mp4")
+    assert list(tmp_path.iterdir()) == [] and leaks(str(raised.value)) == []
+
+
+def test_a_download_the_nas_answers_with_an_error_status_leaves_nothing_and_no_secrets(tmp_path):
+    client, _ = client_with(Answer(status=500, content_type="text/html"))
+    with pytest.raises(SynologyError) as raised:
+        client.download(1, tmp_path / "clip.mp4")
+    assert list(tmp_path.iterdir()) == [] and leaks(str(raised.value)) == []
+
+
+def test_a_json_answer_to_a_download_is_refused_and_nothing_is_kept(tmp_path):
+    client, _ = client_with(Answer({"success": False, "error": {"code": 120}}, chunks=[b'{"success":false}'],
+                                   content_type="application/json; charset=utf-8"))
+    with pytest.raises(SynologyError, match="refused"):
+        client.download(1, tmp_path / "clip.mp4")
+    assert list(tmp_path.iterdir()) == []

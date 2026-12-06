@@ -84,9 +84,11 @@ class PhotosClient:
                 with part.open("wb") as out:
                     for chunk in response.iter_content(CHUNK_BYTES):
                         out.write(chunk)
-        except requests.RequestException as exc:
-            part.unlink(missing_ok=True)
-            raise SynologyError(f"download of {what} failed ({type(exc).__name__})") from None
+        except BaseException as exc:
+            part.unlink(missing_ok=True)  # whatever stopped it (the network, a full disk, Ctrl-C), no half file stays
+            if isinstance(exc, requests.RequestException):
+                raise SynologyError(f"download of {what} failed ({type(exc).__name__})") from None
+            raise
         part.replace(dest)
         return dest
 
