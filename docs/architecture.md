@@ -77,6 +77,7 @@ The tool's output is the question and the user's edit in Photos is the answer. O
 | a description block | gone | rejected | Never written again |
 | a description block | edited | the user owns it | Left alone, also by `undo` |
 | a tag `Name` the user added | present, not recorded | confirmed | Never touched |
+| tag `Name` or `Name?` | present, but the person has another name in Photos now | renamed | Written again under the new name, the old tag taken back; a tag the user added under the old name is never touched |
 
 ### Face links without duplicates
 

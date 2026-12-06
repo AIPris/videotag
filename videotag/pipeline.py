@@ -178,7 +178,7 @@ def run(client: PhotosClient, engine: FaceEngine, describer: Describer | None, o
                      " ".join(f"{m.name}={'-' if m.best is None else f'{m.best:.2f}'}/{m.hit_frames}:{m.decision.value}"
                               for m in matches[video["id"]]))
 
-    actions = plan_tag_changes(state, library.videos, matches)
+    actions = plan_tag_changes(state, library.videos, matches, people)
     log.info("%d tag change(s) planned (%d confident, %d suggestions, %d removals)", len(actions),
              sum(a.kind == "add" and a.level == "auto" for a in actions),
              sum(a.kind == "add" and a.level == "review" for a in actions), sum(a.kind == "remove" for a in actions))

@@ -24,8 +24,8 @@ def written(item_id, tag_id, name, level):
     return WrittenTag(item_id, ALICE, tag_id, name, level, "2026-01-01T00:00:00+00:00")
 
 
-def plan(state, videos, decision):
-    return plan_tag_changes(state, videos, {v["id"]: [match(decision)] for v in videos})
+def plan(state, videos, decision, name="Alice"):
+    return plan_tag_changes(state, videos, {v["id"]: [match(decision, name=name)] for v in videos}, {ALICE: name})
 
 
 def summary(actions):
@@ -107,6 +107,61 @@ def test_our_tag_is_taken_back_when_the_pair_was_rejected_another_way():
     state = State(written=[written(1, 5, "Alice", "auto")], rejected={(1, ALICE)})  # e.g. the user removed Alice from the video
     videos = [video(1, (5, "Alice"))]
     assert summary(plan(state, videos, Decision.AUTO)) == [("remove", 1, "Alice", "auto")]
+
+
+# -- a person renamed in Photos (the person id stays) -----------------------------------------------------------------
+
+def renamed(state, videos, decision):
+    """Alice is now called Alicia."""
+    sync_feedback(state, videos, {ALICE: "Alicia"})
+    return summary(plan(state, videos, decision, name="Alicia"))
+
+
+def test_our_tag_of_a_renamed_person_is_written_again_under_the_new_name_and_the_old_one_taken_back():
+    state = State(written=[written(1, 5, "Alice", "auto")])
+    assert renamed(state, [video(1, (5, "Alice"))], Decision.AUTO) == [("add", 1, "Alicia", "auto"),
+                                                                          ("remove", 1, "Alice", "auto")]
+    assert not state.rejected
+
+
+def test_our_tag_is_renamed_even_when_this_run_no_longer_matches_the_person():
+    """The tool never takes its own tag back because a match got weaker; a rename does not change that."""
+    state = State(written=[written(1, 5, "Alice", "auto")])
+    assert renamed(state, [video(1, (5, "Alice"))], Decision.NONE) == [("add", 1, "Alicia", "auto"),
+                                                                          ("remove", 1, "Alice", "auto")]
+
+
+def test_our_suggestion_of_a_renamed_person_is_renamed_too():
+    state = State(written=[written(1, 7, "Alice?", "review")])
+    assert renamed(state, [video(1, (7, "Alice?"))], Decision.REVIEW) == [("add", 1, "Alicia?", "review"),
+                                                                             ("remove", 1, "Alice?", "review")]
+
+
+def test_our_suggestion_of_a_renamed_person_that_became_confident_is_upgraded_once():
+    state = State(written=[written(1, 7, "Alice?", "review")])
+    assert renamed(state, [video(1, (7, "Alice?"))], Decision.AUTO) == [("remove", 1, "Alice?", "review"),
+                                                                           ("add", 1, "Alicia", "auto")]
+
+
+def test_a_rename_cut_short_by_the_write_limit_is_finished_without_a_second_new_tag():
+    state = State(written=[written(1, 5, "Alice", "auto"), written(1, 6, "Alicia", "auto")])
+    assert renamed(state, [video(1, (5, "Alice"), (6, "Alicia"))], Decision.AUTO) == [("remove", 1, "Alice", "auto")]
+
+
+def test_the_users_own_tag_under_the_old_name_is_never_touched():
+    """It cannot be told from any other tag of that name. A confirmation recorded before the rename still holds, as it is
+    kept by person, not by name."""
+    confirmed_before = State(confirmed={(1, ALICE)})
+    assert renamed(confirmed_before, [video(1, (9, "Alice"))], Decision.AUTO) == []
+    tagged_since_the_last_run = State()
+    assert renamed(tagged_since_the_last_run, [video(1, (9, "Alice"))], Decision.AUTO) == [("add", 1, "Alicia", "auto")]
+
+
+def test_executing_a_rename_keeps_the_record_of_our_tag_under_its_new_name(tmp_path):
+    state = State(tmp_path / "state.json", written=[written(1, 5, "Alice", "auto")])
+    actions = plan_tag_changes(state, [video(1, (5, "Alice"))], {1: [match(Decision.AUTO, name="Alicia")]}, {ALICE: "Alicia"})
+    execute(FakeClient(), state, actions, max_writes=10)
+    assert [(tag.item_id, tag.person_id, tag.tag_name, tag.level) for tag in state.written] == [(1, ALICE, "Alicia", "auto")]
 
 
 def test_confident_videos_are_the_tagged_ones_plus_the_ones_about_to_be_tagged():

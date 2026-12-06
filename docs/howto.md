@@ -137,6 +137,7 @@ You correct everything **in Photos**. The tool reads your edits on the next run 
 | Add your own notes | Write before or after the block | Untouched |
 | Teach it a new person | Name the person in Photos' People view | Picked up as a reference on the next run |
 | Fix a wrong reference face | Correct it in Photos' People view | Picked up on the next run |
+| Rename a person | Rename them in Photos' People view | Writes its own `Name` and `Name?` tags of them again under the new name and removes the old ones. Tags *you* added under the old name stay as they are (the tool cannot tell them from any other tag): rename or remove those yourself. Videos you confirmed before the rename stay confirmed |
 
 Searching `Name` also finds videos tagged `Name?` (Photos search matches any part of a tag); searching `Name?` lists only the suggestions.
 

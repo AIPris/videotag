@@ -5,6 +5,8 @@ Tags on a video, per person:
   `Name?`  suggestion; the user confirms by adding `Name` in Photos
 A tag this tool wrote that is later gone counts as a rejection and is never added again.
 A `Name` tag the tool did not write counts as confirmed and is never touched.
+A person renamed in Photos keeps their id: the tool writes its own tags of them again under the new name and takes the
+old ones back. A tag the user set under the old name stays as it is, as it cannot be told from any other tag.
 """
 import logging
 from dataclasses import dataclass
@@ -31,6 +33,17 @@ class TagAction:
 
 def _current_tags(video: dict) -> dict[int, str]:
     return {tag["id"]: tag["name"] for tag in video["additional"]["tag"]}
+
+
+def _label(name: str, level: str) -> str:
+    return name + REVIEW_SUFFIX if level == "review" else name
+
+
+def _renamed(state: State, videos: list[dict], names: dict[int, str]) -> dict[WrittenTag, str]:
+    """Our tags on listed videos whose person has another name now, with the label they should have."""
+    listed = {video["id"] for video in videos}
+    return {tag: _label(names[tag.person_id], tag.level) for tag in state.written
+            if tag.item_id in listed and tag.person_id in names and tag.tag_name != _label(names[tag.person_id], tag.level)}
 
 
 def confident_videos(person_id: int, name: str, videos: list[dict], tag_actions: list[TagAction]) -> set[int]:
@@ -77,21 +90,27 @@ def sync_feedback(state: State, videos: list[dict], names: dict[int, str]) -> No
                 state.rejected.add((tag.item_id, tag.person_id))
 
 
-def plan_tag_changes(state: State, videos: list[dict], matches: dict[int, list[PersonMatch]]) -> list[TagAction]:
+def plan_tag_changes(state: State, videos: list[dict], matches: dict[int, list[PersonMatch]],
+                     names: dict[int, str]) -> list[TagAction]:
+    """`names` maps person id to the person's name in Photos now."""
     actions = []
     ours_review = {(tag.item_id, tag.person_id): tag for tag in state.written if tag.level == "review"}
+    renamed = _renamed(state, videos, names)
+    current = {video["id"]: set(_current_tags(video).values()) for video in videos}
     for video in videos:
-        names = set(_current_tags(video).values())
+        # planned as if our renamed tags already had their new names: those are written below
+        ours_renamed = [(tag.tag_name, label) for tag, label in renamed.items() if tag.item_id == video["id"]]
+        labels = (current[video["id"]] - {old for old, _ in ours_renamed}) | {new for _, new in ours_renamed}
         for match in matches.get(video["id"], []):
             key = (video["id"], match.person_id)
             if match.decision is Decision.NONE or key in state.rejected or key in state.confirmed:
                 continue
             review_name = match.name + REVIEW_SUFFIX
-            if match.decision is Decision.AUTO and match.name not in names:
+            if match.decision is Decision.AUTO and match.name not in labels:
                 if key in ours_review:  # upgrade our own suggestion
-                    actions.append(TagAction("remove", *key, review_name, "review", ours_review[key].tag_id))
+                    actions.append(TagAction("remove", *key, ours_review[key].tag_name, "review", ours_review[key].tag_id))
                 actions.append(TagAction("add", *key, match.name, "auto"))
-            elif match.decision is Decision.REVIEW and match.name not in names and review_name not in names:
+            elif match.decision is Decision.REVIEW and match.name not in labels and review_name not in labels:
                 actions.append(TagAction("add", *key, review_name, "review"))
     for key, tag in ours_review.items():  # the user confirmed: our suggestion is now redundant
         if key in state.confirmed:
@@ -99,6 +118,13 @@ def plan_tag_changes(state: State, videos: list[dict], matches: dict[int, list[P
     for tag in state.written:  # rejected some other way (e.g. the user removed the person from the video): take our tag back
         if (tag.item_id, tag.person_id) in state.rejected:
             actions.append(TagAction("remove", tag.item_id, tag.person_id, tag.tag_name, tag.level, tag.tag_id))
+    taken_back = {(action.item_id, action.tag_id) for action in actions if action.kind == "remove"}
+    for tag, label in renamed.items():  # the new name first: a run cut short between the two never loses the tag
+        if (tag.item_id, tag.tag_id) in taken_back:
+            continue
+        if label not in current[tag.item_id]:
+            actions.append(TagAction("add", tag.item_id, tag.person_id, label, tag.level))
+        actions.append(TagAction("remove", tag.item_id, tag.person_id, tag.tag_name, tag.level, tag.tag_id))
     return actions
 
 
