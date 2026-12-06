@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .faces import FaceEngine
+from .faces import FaceEngine, read_image
 from .library import fetch
 from .matcher import DEFAULT_MATCH, PersonMatch, PersonModel, face_similarity, match_video
 from .references import ReferenceSet
@@ -70,7 +70,10 @@ def _letterbox(image: np.ndarray) -> np.ndarray:
 def write_slideshow(photos: list[Path], dest: Path) -> None:
     writer = cv2.VideoWriter(str(dest), cv2.VideoWriter_fourcc(*"mp4v"), VIDEO_FPS, VIDEO_SIZE)
     for photo in photos:
-        slide = _letterbox(cv2.imread(str(photo)))
+        image = read_image(photo)
+        if image is None:
+            continue
+        slide = _letterbox(image)
         for _ in range(SLIDE_SECONDS * VIDEO_FPS):
             writer.write(slide)
     writer.release()
