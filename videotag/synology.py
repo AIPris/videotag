@@ -63,7 +63,7 @@ class PhotosClient:
         self._token = ""
 
     def __enter__(self) -> "PhotosClient":
-        self._login()
+        self._login(retry=False)  # one attempt: a wrong address or a NAS that is off is reported at once
         return self
 
     def __exit__(self, *exc_info) -> None:
@@ -75,12 +75,12 @@ class PhotosClient:
 
     # -- library ---------------------------------------------------------------
 
-    def _login(self) -> None:
+    def _login(self, retry: bool) -> None:
         data = self._tries(lambda: self._post("/webapi/auth.cgi", {
             "api": "SYNO.API.Auth", "version": "6", "method": "login",
             "account": self._creds.username, "passwd": self._creds.password,
             "session": "FileStation", "format": "sid", "enable_syno_token": "yes",
-        }), retry=True)
+        }), retry)
         self._sid, self._token = data["sid"], data["synotoken"]
 
     def persons(self) -> list[dict]:
@@ -237,7 +237,7 @@ class PhotosClient:
             if exc.code not in SESSION_ENDED:
                 raise
             log.warning("%s: the NAS session has ended, logging in again", exc)
-        self._login()
+        self._login(retry=True)
         return self._tries(attempt, retry)
 
     @staticmethod

@@ -44,7 +44,7 @@ class FakeHTTP:
     """Stands in for requests.Session: answers in order, and keeps what was asked."""
 
     def __init__(self, *answers):
-        self.answers, self.asked = list(answers), []
+        self.answers, self.asked, self.requests = list(answers), [], []
 
     def post(self, url, **kwargs):
         return self._answer(url, kwargs)
@@ -54,6 +54,7 @@ class FakeHTTP:
 
     def _answer(self, url, kwargs):
         self.asked.append(kwargs.get("data") or kwargs.get("params"))
+        self.requests.append((url, kwargs))
         assert self.answers, "the client asked more than the test expected"
         answer = self.answers.pop(0)
         if isinstance(answer, BaseException):
@@ -134,10 +135,22 @@ def test_an_answer_that_is_not_json_is_an_error_without_secrets():
 
 def test_a_failed_login_never_shows_the_password():
     client = PhotosClient(LOGIN)
-    client._http = FakeHTTP(*[requests.ConnectionError("POST https://nas.example.com/webapi/auth.cgi passwd=s3cret-pass")] * 3)
+    client._http = FakeHTTP(requests.ConnectionError("POST https://nas.example.com/webapi/auth.cgi passwd=s3cret-pass"))
     with pytest.raises(SynologyError) as raised:
         client.__enter__()
     assert leaks(str(raised.value)) == []
+
+
+def test_a_crop_is_uploaded_as_the_photos_web_page_sends_it():
+    """The session id goes in the query only, the face id in the form, and the picture as the file `blob`."""
+    client, http = client_with(ok())
+    client.upload_face_crop(301, b"jpeg bytes")
+    url, sent = http.requests[-1]
+    assert url == "https://nas.example.com/webapi/entry.cgi"
+    assert sent["params"] == {"api": "SYNO.Foto.Upload.Face", "method": "upload", "version": "1", "_sid": SID}
+    assert sent["data"] == {"api": "SYNO.Foto.Upload.Face", "method": "upload", "version": "1", "face_id": "301"}
+    assert sent["files"] == {"file": ("blob", b"jpeg bytes", "image/jpeg")}
+    assert sent["headers"] == {"X-SYNO-TOKEN": "token"}
 
 
 def test_a_failed_crop_upload_never_shows_the_session():
@@ -186,6 +199,21 @@ def test_a_read_is_tried_again_when_the_nas_could_not_be_reached(caplog):
     with caplog.at_level("WARNING", logger="videotag"):
         assert client.tags() == [{"id": 1}]
     assert len(http.asked) == 4 and "trying again" in caplog.text and leaks(caplog.text) == []
+
+
+def test_the_first_login_is_one_attempt_so_a_wrong_address_is_reported_at_once():
+    """It is what `credentials set`, the account form and doctor wait for; only a long run needs to ride out a blip."""
+    client = PhotosClient(LOGIN)
+    client._http = FakeHTTP(unreachable(), ok(sid=SID, synotoken="token"))
+    with pytest.raises(SynologyError, match="ConnectionError"):
+        client.__enter__()
+    assert len(client._http.answers) == 1
+
+
+def test_logging_in_again_during_a_run_rides_out_a_blip():
+    client, http = client_with(Answer({"success": False, "error": {"code": 119}}), unreachable(),
+                               ok(sid="NEW-SID", synotoken="t2"), ok(list=[]))
+    assert client.tags() == [] and http.asked[-1]["_sid"] == "NEW-SID"
 
 
 def test_a_read_gives_up_after_a_few_tries():
