@@ -4,7 +4,7 @@
 
 The login (address, account, password) is looked up in this order:
 
-1. **Environment**: `VIDEOTAG_URL`, `VIDEOTAG_USER`, `VIDEOTAG_PASSWORD`. Each can instead be a `_FILE` variable holding the path of a file with the value (a Docker or Kubernetes secret): `VIDEOTAG_PASSWORD_FILE=/run/secrets/nas_password`.
+1. **Environment**: `VIDEOTAG_URL`, `VIDEOTAG_USER`, `VIDEOTAG_PASSWORD`. Each can instead be a `_FILE` variable holding the path of a file with the value (a Docker or Kubernetes secret): `VIDEOTAG_PASSWORD_FILE=/run/secrets/nas_password`. The file's content is the value as it is, spaces included; only one line ending at its end is ignored.
 2. **The operating system's credential store**, through [keyring](https://pypi.org/project/keyring/): Windows Credential Manager, macOS Keychain or Secret Service. It is encrypted for the logged-in user.
 
 ![Credential lookup](diagrams/credentials/credentials.png)

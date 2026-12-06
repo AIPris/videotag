@@ -53,6 +53,28 @@ def test_a_secret_file_can_hold_a_value_like_a_docker_secret(monkeypatch, tmp_pa
     assert from_environment().password == "file-pass"
 
 
+def password_from_file(monkeypatch, tmp_path, content: bytes) -> str:
+    secret = tmp_path / "password"
+    secret.write_bytes(content)  # bytes: no newline translation, the file holds exactly this
+    set_environment(monkeypatch)
+    monkeypatch.delenv("VIDEOTAG_PASSWORD")
+    monkeypatch.setenv("VIDEOTAG_PASSWORD_FILE", str(secret))
+    return from_environment().password
+
+
+@pytest.mark.parametrize("password", [" secret", "secret ", "sec\tret", "\t secret \t", "sec\rret"])
+def test_a_secret_file_keeps_every_character_of_the_password(monkeypatch, tmp_path, password):
+    assert password_from_file(monkeypatch, tmp_path, password.encode()) == password
+
+
+@pytest.mark.parametrize("ending", [b"\n", b"\r\n"])
+def test_a_secret_file_and_the_variable_give_the_same_password_when_the_file_ends_its_line(monkeypatch, tmp_path, ending):
+    """`echo value > file` adds one line ending; it is not part of the value. Everything else is."""
+    from_file = password_from_file(monkeypatch, tmp_path, b" secret " + ending)
+    monkeypatch.setenv("VIDEOTAG_PASSWORD", " secret ")
+    assert from_file == from_environment().password == " secret "
+
+
 def test_an_unreadable_secret_file_is_reported_without_its_path_contents(monkeypatch, tmp_path):
     set_environment(monkeypatch)
     monkeypatch.delenv("VIDEOTAG_PASSWORD")

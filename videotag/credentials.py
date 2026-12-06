@@ -41,6 +41,17 @@ def clean_url(url: str) -> str:
     raise CredentialError("the NAS address must look like https://nas.example.com")
 
 
+def _read_secret_file(path: str) -> str:
+    """The file's text without one terminal line ending (what `echo value > file` adds). Every other character, spaces
+    and tabs included, is part of the value, as it would be in the variable itself."""
+    with Path(path).open(encoding="utf-8", newline="") as file:  # no newline translation: a "\r" can be in a password
+        text = file.read()
+    for ending in ("\r\n", "\n"):
+        if text.endswith(ending):
+            return text[:-len(ending)]
+    return text
+
+
 def _from_value_or_file(name: str) -> str | None:
     value = os.environ.get(name)
     if value is not None:
@@ -49,7 +60,7 @@ def _from_value_or_file(name: str) -> str | None:
     if path is None:
         return None
     try:
-        return Path(path).read_text(encoding="utf-8").strip()
+        return _read_secret_file(path)
     except OSError as exc:
         raise CredentialError(f"{name}_FILE points at a file that cannot be read ({type(exc).__name__})") from None
 
