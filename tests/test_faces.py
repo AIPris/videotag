@@ -57,6 +57,19 @@ def test_a_file_that_exists_but_cannot_be_decoded_is_a_warning_not_silently_no_f
     assert "broken.jpg" in caplog.text and "could not be decoded" in caplog.text
 
 
+def on_its_side(jpeg: bytes) -> bytes:
+    """The JPEG with an EXIF orientation of 6: the camera was turned, the picture is shown turned 90 degrees clockwise."""
+    entry = (0x0112).to_bytes(2, "little") + (3).to_bytes(2, "little") + (1).to_bytes(4, "little") + (6).to_bytes(4, "little")
+    exif = b"Exif\x00\x00" + b"II*\x00" + (8).to_bytes(4, "little") + (1).to_bytes(2, "little") + entry + bytes(4)
+    return jpeg[:2] + b"\xff\xe1" + (len(exif) + 2).to_bytes(2, "big") + exif + jpeg[2:]
+
+
+def test_a_photo_taken_on_its_side_is_read_upright_as_photos_shows_it(unicode_folder):
+    wide = cv2.imencode(".jpg", np.zeros((20, 40, 3), np.uint8))[1].tobytes()  # 40 wide, 20 high as stored
+    (unicode_folder / "photo.jpg").write_bytes(on_its_side(wide))
+    assert faces.read_image(unicode_folder / "photo.jpg").shape[:2] == (40, 20)
+
+
 def test_a_frame_that_cannot_be_read_is_a_clear_error_for_its_crop(tmp_path):
     (tmp_path / "f0001.jpg").write_bytes(b"")
     with pytest.raises(ValueError, match="could not be decoded"):

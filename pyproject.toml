@@ -9,17 +9,22 @@ description = "Local AI video tagging and face recognition for Synology Photos, 
 readme = "README.md"
 requires-python = ">=3.11"
 keywords = ["synology", "synology-photos", "video-tagging", "face-recognition", "local-ai", "video-search", "video-captioning"]
+# Lower bounds: the oldest versions the test suite passes with. CI installs exactly these on Python 3.11 (job `lowest`).
+# opencv-python 4.11 is the first whose buffer overloads load the face models (see faces.py).
 dependencies = [
-    "numpy",
-    "opencv-python",
-    "requests",
-    "keyring",
+    "numpy>=1.26",
+    "opencv-python>=4.11.0.86",
+    "requests>=2.31",
+    "keyring>=24.3",
 ]
 
 [project.optional-dependencies]
 # The bilingual descriptions. Install a CUDA build of torch first (https://pytorch.org), then `pip install ".[describe]"`.
-describe = ["torch", "transformers", "accelerate", "pyyaml", "pillow"]
-dev = ["pytest", "ruff"]
+# These bounds are the versions descriptions were made with, the oldest *tested*, not the oldest that works: CI has no
+# GPU and cannot check them. A torch older than the bound makes pip replace it, on Windows with a build without CUDA,
+# so update torch from pytorch.org first. describe.MIN_TRANSFORMERS is the transformers bound; doctor checks it.
+describe = ["torch>=2.11", "transformers>=5.20.2", "accelerate>=1.15", "pyyaml>=6.0", "pillow>=12.1"]
+dev = ["pytest>=8.0", "ruff>=0.8"]
 
 [project.urls]
 Homepage = "https://github.com/AIPris/videotag"
