@@ -56,7 +56,9 @@ def test_a_block_with_the_earlier_marker_is_still_recognised_and_gets_rewritten(
     sync_description_feedback(state, [video(1, old)])
     assert state.description_rejected == set()  # not mistaken for a deletion
     (action,) = plan_description_changes(state, [video(1, "Note.\n\n" + old)], {1: CAT})
-    assert action.text == "Note.\n\n" + render_block(CAT) and "[videotag]" not in action.text
+    client = FakeClient({1: "Note.\n\n" + old})
+    execute_descriptions(client, state, [action], budget=5)
+    assert client.descriptions[1] == "Note.\n\n" + render_block(CAT) and "[videotag]" not in client.descriptions[1]
 
 
 def test_the_block_is_appended_after_the_users_own_text_and_the_text_is_kept():
@@ -83,7 +85,7 @@ def test_extract_and_strip_without_a_block():
 
 def test_a_new_video_gets_the_block():
     (action,) = plan_description_changes(State(), [video(1)], {1: CAT})
-    assert action == DescriptionAction(1, render_block(CAT), render_block(CAT))
+    assert action == DescriptionAction(1, render_block(CAT))
 
 
 def test_a_video_without_a_description_result_is_skipped():
@@ -98,7 +100,9 @@ def test_an_up_to_date_block_needs_nothing():
 def test_our_block_is_updated_when_the_description_changed():
     state = State(descriptions={1: render_block(CAT)})
     (action,) = plan_description_changes(state, [video(1, "Note.\n\n" + render_block(CAT))], {1: TOKYO})
-    assert action.text == "Note.\n\n" + render_block(TOKYO)
+    client = FakeClient({1: "Note.\n\n" + render_block(CAT)})
+    execute_descriptions(client, state, [action], budget=5)
+    assert action.block == render_block(TOKYO) and client.descriptions[1] == "Note.\n\n" + render_block(TOKYO)
 
 
 def test_a_block_the_user_edited_is_left_alone():
@@ -139,22 +143,60 @@ class FakeClient:
         return self.descriptions.get(item_id)  # None: Photos no longer has the item, as PhotosClient answers
 
 
+BLOCK = render_block(CAT)
+
+
 def test_executing_writes_the_text_and_remembers_the_block(tmp_path):
-    client, state = FakeClient(), State(tmp_path / "state.json")
-    done = execute_descriptions(client, state, [DescriptionAction(1, "Note.\n\nBLOCK", "BLOCK")], budget=5)
-    assert done == 1 and client.descriptions == {1: "Note.\n\nBLOCK"} and state.descriptions == {1: "BLOCK"}
-    assert State.load(tmp_path / "state.json").descriptions == {1: "BLOCK"}
+    client, state = FakeClient({1: "Note."}), State(tmp_path / "state.json")
+    done = execute_descriptions(client, state, [DescriptionAction(1, BLOCK)], budget=5)
+    assert done == 1 and client.descriptions == {1: "Note.\n\n" + BLOCK} and state.descriptions == {1: BLOCK}
+    assert State.load(tmp_path / "state.json").descriptions == {1: BLOCK}
 
 
 def test_a_failed_write_is_not_remembered(tmp_path):
-    client, state = FakeClient(failing={1}), State(tmp_path / "state.json")
-    assert execute_descriptions(client, state, [DescriptionAction(1, "T", "B")], budget=5) == 0 and state.descriptions == {}
+    client, state = FakeClient({1: ""}, failing={1}), State(tmp_path / "state.json")
+    assert execute_descriptions(client, state, [DescriptionAction(1, BLOCK)], budget=5) == 0 and state.descriptions == {}
 
 
 def test_the_write_limit_stops_the_descriptions(tmp_path):
-    client, state = FakeClient(), State(tmp_path / "state.json")
-    actions = [DescriptionAction(i, f"t{i}", f"b{i}") for i in (1, 2, 3)]
-    assert execute_descriptions(client, state, actions, budget=2) == 2 and sorted(client.descriptions) == [1, 2]
+    client, state = FakeClient({1: "", 2: "", 3: ""}), State(tmp_path / "state.json")
+    actions = [DescriptionAction(i, BLOCK) for i in (1, 2, 3)]
+    assert execute_descriptions(client, state, actions, budget=2) == 2
+    assert [video for video, text in client.descriptions.items() if text] == [1, 2]
+
+
+# -- writing against the description as it is now, not as it was when the run started ---------------
+
+def test_text_the_user_typed_while_the_run_went_on_is_kept_and_the_block_is_merged_into_it(tmp_path):
+    state = State(tmp_path / "state.json")
+    (action,) = plan_description_changes(state, [video(1, "")], {1: CAT})  # empty when the run started
+    client = FakeClient({1: "Our trip"})                                     # typed hours later
+    assert execute_descriptions(client, state, [action], budget=5) == 1
+    assert client.descriptions[1] == "Our trip\n\n" + BLOCK
+
+
+def test_a_block_the_user_deleted_while_the_run_went_on_is_a_rejection_and_is_not_written_again(tmp_path):
+    state = State(tmp_path / "state.json", descriptions={1: BLOCK})
+    (action,) = plan_description_changes(state, [video(1, "Note.\n\n" + BLOCK)], {1: TOKYO})
+    client = FakeClient({1: "Note."})
+    assert execute_descriptions(client, state, [action], budget=5) == 0
+    assert client.descriptions == {1: "Note."} and state.descriptions == {}
+    assert State.load(tmp_path / "state.json").description_rejected == {1}
+
+
+def test_a_block_the_user_edited_while_the_run_went_on_is_theirs_and_is_not_written(tmp_path):
+    state = State(tmp_path / "state.json", descriptions={1: BLOCK})
+    (action,) = plan_description_changes(state, [video(1, BLOCK)], {1: TOKYO})
+    edited = BLOCK.replace("cat", "kitten")
+    client = FakeClient({1: edited})
+    assert execute_descriptions(client, state, [action], budget=5) == 0
+    assert client.descriptions == {1: edited} and state.descriptions == {1: BLOCK}
+
+
+def test_a_video_deleted_while_the_run_went_on_gets_no_description(tmp_path):
+    (action,) = plan_description_changes(State(), [video(1)], {1: CAT})
+    client = FakeClient({})
+    assert execute_descriptions(client, State(tmp_path / "state.json"), [action], budget=5) == 0 and client.descriptions == {}
 
 
 def test_undo_leaves_a_block_the_user_edited(tmp_path):

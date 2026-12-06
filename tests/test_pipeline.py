@@ -40,6 +40,9 @@ class RecordingClient:
     def set_description(self, item_id, text):
         self.descriptions[item_id] = text
 
+    def item_description(self, item_id):
+        return self.descriptions.get(item_id, "")  # what was written, else the empty description of the test videos
+
     def albums(self):
         return [{"id": 900}] if self.albums_created else []
 
