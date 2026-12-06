@@ -9,6 +9,7 @@ Not every method exists in every API version: this NAS reports `Browse.Item` v1 
 - Log in with `SYNO.API.Auth` v6, `method=login`, `account`, `passwd`, `session=FileStation`, `format=sid`, `enable_syno_token=yes`. Then send `_sid` in the form and the token in the `X-SYNO-TOKEN` header. Log out with `method=logout`.
 - Calls go to `POST /webapi/entry.cgi` with `api`, `version`, `method` and parameters as a form. Lists and objects are compact JSON strings (`id=[123]`).
 - Results come as `{"success": true, "data": ...}` or `{"success": false, "error": {"code": N}}`. Code `103` means the method does not exist in that version, `120` an invalid or missing parameter, `801` no permission.
+- A session can end during a run of many hours. DSM's common codes for that are `106` (timed out), `107` (ended by another login) and `119` (unknown session id); the client then logs in again once and repeats the call, which the NAS did not carry out. A read that gets no answer (the NAS could not be reached, the answer broke off) is tried again after 5 s and 30 s; a write is never repeated after a lost answer, because it may have been made. The re-login follows DSM's documented codes and is tested against a fake NAS; an expiring session has not been observed on the real one yet.
 - Session ids appear in download URLs: never log URLs or request errors that contain them.
 - Search, listings and filters all work on the **personal space** (`SYNO.Foto.*`). The shared space is `SYNO.FotoTeam.*` and is not used.
 

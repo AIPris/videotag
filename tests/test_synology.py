@@ -54,6 +54,7 @@ class FakeHTTP:
 
     def _answer(self, url, kwargs):
         self.asked.append(kwargs.get("data") or kwargs.get("params"))
+        assert self.answers, "the client asked more than the test expected"
         answer = self.answers.pop(0)
         if isinstance(answer, BaseException):
             raise answer
@@ -75,6 +76,15 @@ def client_with(*answers) -> tuple[PhotosClient, FakeHTTP]:
 
 def leaks(message: str) -> list[str]:
     return [secret for secret in SECRETS if secret in message]
+
+
+def unreachable():
+    return requests.ConnectionError(f"HTTPSConnectionPool(host='nas.example.com'): /webapi/entry.cgi?_sid={SID}")
+
+
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch):
+    monkeypatch.setattr(synology, "BACKOFF_SECONDS", (0, 0))
 
 
 # -- reading ------------------------------------------------------------------------------------------------------
@@ -102,18 +112,17 @@ def test_a_listing_is_returned_whole_whatever_its_size_including_an_exact_multip
 # -- errors never carry the session id, the password or the address ---------------------------------------------
 
 def test_a_request_that_fails_on_the_way_says_so_without_the_address_or_the_session():
-    failure = requests.ConnectionError(f"HTTPSConnectionPool(host='nas.example.com'): /webapi/entry.cgi?_sid={SID}")
-    client, _ = client_with(failure)
+    client, _ = client_with(unreachable(), unreachable(), unreachable())
     with pytest.raises(SynologyError) as raised:
         client.tags()
     assert "ConnectionError" in str(raised.value) and leaks(str(raised.value)) == []
 
 
 def test_an_error_answer_gives_its_code_and_nothing_else():
-    client, _ = client_with(Answer({"success": False, "error": {"code": 119}}))
+    client, _ = client_with(Answer({"success": False, "error": {"code": 120}}))
     with pytest.raises(SynologyError) as raised:
         client.tags()
-    assert raised.value.code == 119 and "119" in str(raised.value) and leaks(str(raised.value)) == []
+    assert raised.value.code == 120 and "120" in str(raised.value) and leaks(str(raised.value)) == []
 
 
 def test_an_answer_that_is_not_json_is_an_error_without_secrets():
@@ -125,7 +134,7 @@ def test_an_answer_that_is_not_json_is_an_error_without_secrets():
 
 def test_a_failed_login_never_shows_the_password():
     client = PhotosClient(LOGIN)
-    client._http = FakeHTTP(requests.ConnectionError("POST https://nas.example.com/webapi/auth.cgi passwd=s3cret-pass"))
+    client._http = FakeHTTP(*[requests.ConnectionError("POST https://nas.example.com/webapi/auth.cgi passwd=s3cret-pass")] * 3)
     with pytest.raises(SynologyError) as raised:
         client.__enter__()
     assert leaks(str(raised.value)) == []
@@ -149,7 +158,7 @@ def test_a_download_streams_the_file_to_its_place(tmp_path):
 @pytest.mark.parametrize("breaks", [requests.ConnectionError(f"https://nas.example.com/?_sid={SID}"),
                                     OSError(28, "No space left on device")])
 def test_a_download_that_breaks_off_leaves_neither_the_file_nor_a_part(tmp_path, breaks):
-    client, _ = client_with(Answer(chunks=[b"abc", breaks], content_type="video/mp4"))
+    client, _ = client_with(*[Answer(chunks=[b"abc", breaks], content_type="video/mp4")] * 3)  # tried 3 times
     with pytest.raises((SynologyError, OSError)) as raised:
         client.download(1, tmp_path / "clip.mp4")
     assert list(tmp_path.iterdir()) == [] and leaks(str(raised.value)) == []
@@ -168,3 +177,61 @@ def test_a_json_answer_to_a_download_is_refused_and_nothing_is_kept(tmp_path):
     with pytest.raises(SynologyError, match="refused"):
         client.download(1, tmp_path / "clip.mp4")
     assert list(tmp_path.iterdir()) == []
+
+
+# -- a NAS that is briefly away, and a session that ends during a long run -------------------------------------------
+
+def test_a_read_is_tried_again_when_the_nas_could_not_be_reached(caplog):
+    client, http = client_with(unreachable(), unreachable(), ok(list=[{"id": 1}]))
+    with caplog.at_level("WARNING", logger="videotag"):
+        assert client.tags() == [{"id": 1}]
+    assert len(http.asked) == 4 and "trying again" in caplog.text and leaks(caplog.text) == []
+
+
+def test_a_read_gives_up_after_a_few_tries():
+    client, http = client_with(unreachable(), unreachable(), unreachable(), ok(list=[]))
+    with pytest.raises(SynologyError):
+        client.tags()
+    assert len(http.answers) == 1  # the fourth answer was never asked for
+
+
+def test_a_write_is_never_tried_twice_because_its_lost_answer_may_hide_a_done_write():
+    client, http = client_with(unreachable(), ok())
+    with pytest.raises(SynologyError):
+        client.add_face(1, 7, (0.1, 0.1, 0.2, 0.2))
+    assert len(http.answers) == 1
+
+
+@pytest.mark.parametrize("code", [106, 107, 119])
+def test_an_ended_session_is_renewed_once_and_the_call_is_made_again(code):
+    client, http = client_with(Answer({"success": False, "error": {"code": code}}), ok(sid="NEW-SID", synotoken="t2"),
+                               ok(list=[{"id": 1}]))
+    assert client.tags() == [{"id": 1}]
+    assert http.asked[2]["method"] == "login" and http.asked[3]["_sid"] == "NEW-SID"
+
+
+def test_a_write_refused_for_an_ended_session_is_made_again_after_logging_in():
+    client, http = client_with(Answer({"success": False, "error": {"code": 119}}), ok(sid="NEW-SID", synotoken="t2"), ok())
+    client.add_tag(1, 42)
+    assert http.asked[3]["_sid"] == "NEW-SID" and http.asked[3]["method"] == "add_tag"
+
+
+def test_a_session_that_ends_again_right_after_logging_in_is_an_error_not_a_loop():
+    ended = Answer({"success": False, "error": {"code": 119}})
+    client, http = client_with(ended, ok(sid="NEW-SID", synotoken="t2"), ended, ok(sid="X", synotoken="t3"))
+    with pytest.raises(SynologyError) as raised:
+        client.tags()
+    assert raised.value.code == 119 and len(http.answers) == 1
+
+
+def test_a_download_is_tried_again_when_the_nas_could_not_be_reached(tmp_path):
+    client, _ = client_with(Answer(chunks=[b"ab", unreachable()], content_type="video/mp4"),
+                            Answer(chunks=[b"abc"], content_type="video/mp4"))
+    assert client.download(1, tmp_path / "clip.mp4").read_bytes() == b"abc"
+
+
+def test_a_download_refused_for_an_ended_session_is_made_again_after_logging_in(tmp_path):
+    client, http = client_with(Answer({"success": False, "error": {"code": 119}}, content_type="application/json"),
+                               ok(sid="NEW-SID", synotoken="t2"), Answer(chunks=[b"abc"], content_type="video/mp4"))
+    assert client.download(1, tmp_path / "clip.mp4").read_bytes() == b"abc"
+    assert http.asked[3]["_sid"] == "NEW-SID"

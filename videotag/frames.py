@@ -7,11 +7,18 @@ from pathlib import Path
 from .sampling import Sampling
 
 QUALITY = ["-q:v", "2"]
+# Generous bounds, so that a clip that makes ffmpeg hang cannot stall an unattended run: cutting the longest home video
+# takes minutes, probing one a moment. A cut that is stopped is a failure the analysis records for that video.
+CUT_TIMEOUT_SECONDS = 2 * 3600
+PROBE_TIMEOUT_SECONDS = 120
 
 
 def _cut(ffmpeg: str, before_input: list[str], video: Path, after_input: list[str], out_dir: Path) -> None:
-    subprocess.run([ffmpeg, "-v", "error", *before_input, "-i", str(video), *after_input, *QUALITY, str(out_dir / "f%04d.jpg")],
-                   check=True, capture_output=True)
+    try:
+        subprocess.run([ffmpeg, "-v", "error", *before_input, "-i", str(video), *after_input, *QUALITY,
+                        str(out_dir / "f%04d.jpg")], check=True, capture_output=True, timeout=CUT_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"ffmpeg did not finish within {CUT_TIMEOUT_SECONDS // 60} minutes and was stopped") from None
 
 
 def _seconds_long(video: Path) -> float | None:
@@ -21,11 +28,11 @@ def _seconds_long(video: Path) -> float | None:
         return None
     try:
         probed = subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
-                                capture_output=True, text=True)
+                                capture_output=True, text=True, timeout=PROBE_TIMEOUT_SECONDS)
         if probed.returncode:
             return None
         return float(probed.stdout.strip())
-    except (OSError, ValueError):
+    except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
 
 

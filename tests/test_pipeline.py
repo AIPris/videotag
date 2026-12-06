@@ -672,3 +672,15 @@ def test_an_error_row_carries_the_folder_too(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "load_library", lambda client: Library([], [broken]))
     monkeypatch.setattr(pipeline, "analyse_videos", analysis_of(Outcome(broken, error=RuntimeError("ffmpeg broke"))))
     assert run(RecordingClient(), State(tmp_path / "state.json"), apply=False)[0]["folder_id"] == 12
+
+
+def test_an_accuracy_report_that_cannot_be_written_is_a_warning_and_the_run_goes_on(tmp_path, monkeypatch, caplog):
+    prepare(monkeypatch)
+    def held(path, report):
+        raise PermissionError(13, "being used by another process")
+    monkeypatch.setattr(pipeline.accuracy, "save", held)
+    options = pipeline.RunOptions(apply=False, sampling=THOROUGH, min_frames=2, max_writes=10)
+    with caplog.at_level("WARNING", logger="videotag"):
+        rows = pipeline.run(RecordingClient(), None, object(), options, State(tmp_path / "state.json"),
+                            accuracy_file=tmp_path / "accuracy.json")
+    assert rows and "accuracy report" in caplog.text and "could not be written" in caplog.text

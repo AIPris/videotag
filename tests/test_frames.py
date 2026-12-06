@@ -143,3 +143,26 @@ def test_an_unreadable_probe_cannot_supply_a_duration(tmp_path, monkeypatch):
         raise OSError("probe could not start")
     monkeypatch.setattr(frames.subprocess, "run", unavailable)
     assert frames._seconds_long(tmp_path / "clip.mp4") is None
+
+
+def test_an_ffmpeg_that_never_finishes_is_stopped_and_is_a_failure_the_pass_can_skip(tmp_path, monkeypatch):
+    """RuntimeError is what the analysis turns into an error row for the video, and the pass goes on."""
+    monkeypatch.setattr(frames.shutil, "which", lambda name: name)
+    limits = []
+    def hangs(command, **kwargs):
+        limits.append(kwargs.get("timeout"))
+        raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+    monkeypatch.setattr(frames.subprocess, "run", hangs)
+    with pytest.raises(RuntimeError, match="did not finish"):
+        frames.sample_frames(tmp_path / "clip.mp4", tmp_path, PRESETS["thorough"])
+    assert limits[0] is not None and limits[0] >= 3600
+
+
+def test_a_probe_that_never_finishes_is_stopped_and_cannot_supply_a_duration(tmp_path, monkeypatch):
+    monkeypatch.setattr(frames.shutil, "which", lambda name: name)
+    limits = []
+    def hangs(command, **kwargs):
+        limits.append(kwargs.get("timeout"))
+        raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+    monkeypatch.setattr(frames.subprocess, "run", hangs)
+    assert frames._seconds_long(tmp_path / "clip.mp4") is None and limits[0] is not None

@@ -115,6 +115,13 @@ def _check_ffmpeg() -> Check:
     return Check("ffmpeg", "ok", version)
 
 
+def _check_ffprobe() -> Check:
+    if shutil.which("ffprobe") is None:
+        return Check("ffprobe", "warn", "not found on PATH (it comes with ffmpeg): under the balanced and fast presets a clip "
+                                        "that ends right at the 30 s mark is then recorded as an error")
+    return Check("ffprobe", "ok", "found")
+
+
 def _check_credentials() -> tuple[Check, Credentials | None]:
     try:
         credentials, source = load_credentials()
@@ -186,7 +193,7 @@ def _check_task() -> Check:
 
 
 def run_checks() -> list[Check]:
-    checks = [_check_install(), _check_data_home(), _check_ffmpeg()]
+    checks = [_check_install(), _check_data_home(), _check_ffmpeg(), _check_ffprobe()]
     credentials_check, credentials = _check_credentials()
     checks.append(credentials_check)
     if credentials is not None:

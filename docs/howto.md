@@ -57,7 +57,7 @@ videotag --help
 videotag doctor
 ```
 
-`doctor` checks the install, the data folder, ffmpeg, the stored login, a real NAS login, the face models, the GPU and the description model, the state file and whether a scheduled task exists. `[warn]` lines are fine on a first run (the models are downloaded when first needed); `[FAIL]` lines must be fixed first.
+`doctor` checks the install, the data folder, ffmpeg and ffprobe, the stored login, a real NAS login, the face models, the GPU and the description model, the state file and whether a scheduled task exists. `[warn]` lines are fine on a first run (the models are downloaded when first needed); `[FAIL]` lines must be fixed first.
 
 ## Connect to your NAS
 

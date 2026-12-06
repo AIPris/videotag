@@ -1,11 +1,19 @@
 """Thin client for the Synology Photos web API (personal space only).
 
 Errors never include URLs or form data, because those carry the session id and the password.
+
+A run lasts hours, so the client rides out what happens in that time: a read the NAS could not be reached for is tried
+again after a short wait, and a call refused because the session ended logs in again once and is made again. A call
+that changes something is never repeated after a lost answer, as the change may have been made.
 """
 import contextlib
 import json
+import logging
 import os
+import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import TypeVar
 
 import requests
 
@@ -14,12 +22,30 @@ from .credentials import Credentials
 PAGE_SIZE = 500
 TIMEOUT_SECONDS = 60
 CHUNK_BYTES = 1 << 20
+BACKOFF_SECONDS = (5, 30)  # the waits before a read is tried again: three tries in all
+SESSION_ENDED = {106, 107, 119}  # DSM's codes for a timed-out session, one ended by another login, an unknown session id
+TRANSIENT = (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError)
+
+log = logging.getLogger("videotag")
+T = TypeVar("T")
 
 
 class SynologyError(RuntimeError):
-    def __init__(self, message: str, code: int | None = None):
+    def __init__(self, message: str, code: int | None = None, transient: bool = False):
         super().__init__(message)
         self.code = code  # the NAS error code, when the NAS answered with one
+        self.transient = transient  # the NAS could not be reached or the answer broke off: worth another try
+
+
+def _failed(what: str, exc: Exception) -> SynologyError:
+    """The error for a request that got no usable answer: the kind of failure only, never its text (it holds the URL)."""
+    return SynologyError(f"{what} failed ({type(exc).__name__})", transient=isinstance(exc, TRANSIENT))
+
+
+def _error_code(response) -> int | None:
+    with contextlib.suppress(ValueError, AttributeError):
+        return response.json().get("error", {}).get("code")
+    return None
 
 
 def _id_list(*values: int) -> str:
@@ -37,12 +63,7 @@ class PhotosClient:
         self._token = ""
 
     def __enter__(self) -> "PhotosClient":
-        data = self._post("/webapi/auth.cgi", {
-            "api": "SYNO.API.Auth", "version": "6", "method": "login",
-            "account": self._creds.username, "passwd": self._creds.password,
-            "session": "FileStation", "format": "sid", "enable_syno_token": "yes",
-        })
-        self._sid, self._token = data["sid"], data["synotoken"]
+        self._login()
         return self
 
     def __exit__(self, *exc_info) -> None:
@@ -53,6 +74,14 @@ class PhotosClient:
             })
 
     # -- library ---------------------------------------------------------------
+
+    def _login(self) -> None:
+        data = self._tries(lambda: self._post("/webapi/auth.cgi", {
+            "api": "SYNO.API.Auth", "version": "6", "method": "login",
+            "account": self._creds.username, "passwd": self._creds.password,
+            "session": "FileStation", "format": "sid", "enable_syno_token": "yes",
+        }), retry=True)
+        self._sid, self._token = data["sid"], data["synotoken"]
 
     def persons(self) -> list[dict]:
         """People Photos has grouped; `additional.thumbnail.cache_key` identifies the cover face."""
@@ -73,6 +102,9 @@ class PhotosClient:
                               dest, f"cover of person {person_id}")
 
     def _download(self, params: dict, dest: Path, what: str) -> Path:
+        return self._send(lambda: self._fetch(params, dest, what), retry=True)
+
+    def _fetch(self, params: dict, dest: Path, what: str) -> Path:
         query = {"version": "1", "_sid": self._sid, **params}
         part = dest.with_name(dest.name + ".part")
         try:
@@ -80,14 +112,15 @@ class PhotosClient:
                                 headers=self._headers(), stream=True, timeout=TIMEOUT_SECONDS) as response:
                 response.raise_for_status()
                 if response.headers.get("Content-Type", "").startswith("application/json"):
-                    raise SynologyError(f"download of {what} was refused")
+                    code = _error_code(response)
+                    raise SynologyError(f"download of {what} was refused with error code {code}", code)
                 with part.open("wb") as out:
                     for chunk in response.iter_content(CHUNK_BYTES):
                         out.write(chunk)
         except BaseException as exc:
             part.unlink(missing_ok=True)  # whatever stopped it (the network, a full disk, Ctrl-C), no half file stays
             if isinstance(exc, requests.RequestException):
-                raise SynologyError(f"download of {what} failed ({type(exc).__name__})") from None
+                raise _failed(f"download of {what}", exc) from None
             raise
         part.replace(dest)
         return dest
@@ -115,7 +148,7 @@ class PhotosClient:
 
     def item_description(self, item_id: int) -> str | None:
         """The item's description, or None when Photos no longer has the item."""
-        data = self._call("SYNO.Foto.Browse.Item", "get", id=_id_list(item_id), additional='["description"]')
+        data = self._read("SYNO.Foto.Browse.Item", "get", id=_id_list(item_id), additional='["description"]')
         return data["list"][0]["additional"]["description"] if data.get("list") else None
 
     def set_description(self, item_id: int, text: str) -> None:
@@ -128,7 +161,7 @@ class PhotosClient:
 
     def item_faces(self, item_id: int) -> list[dict]:
         """Face records on one item: face_id, person_id, face_bounding_box."""
-        return self._call("SYNO.Foto.Browse.Item", "list_face", version="7", id_item=item_id)["list"]
+        return self._read("SYNO.Foto.Browse.Item", "list_face", version="7", id_item=item_id)["list"]
 
     def add_face(self, item_id: int, person_id: int, box: tuple[float, float, float, float]) -> None:
         """Create a face record for the person. Photos may answer 117 for videos without a usable thumbnail
@@ -140,18 +173,10 @@ class PhotosClient:
                    face=json.dumps([entry], separators=(",", ":")), id_item=item_id)
 
     def upload_face_crop(self, face_id: int, jpeg: bytes) -> None:
-        query = {"api": "SYNO.Foto.Upload.Face", "method": "upload", "version": "1", "_sid": self._sid}
-        form = {"api": query["api"], "method": "upload", "version": "1", "face_id": str(face_id)}
-        try:
-            response = self._http.post(self._creds.base_url + "/webapi/entry.cgi", params=query, data=form,
-                                       files={"file": ("blob", jpeg, "image/jpeg")}, headers=self._headers(),
-                                       timeout=TIMEOUT_SECONDS)
-            payload = response.json()
-        except (requests.RequestException, ValueError) as exc:
-            raise SynologyError(f"face crop upload failed ({type(exc).__name__})") from None
-        if not payload.get("success"):
-            code = payload.get("error", {}).get("code")
-            raise SynologyError(f"face crop upload failed with error code {code}", code)
+        form = {"api": "SYNO.Foto.Upload.Face", "method": "upload", "version": "1", "face_id": str(face_id)}
+        self._send(lambda: self._post("/webapi/entry.cgi", form, files={"file": ("blob", jpeg, "image/jpeg")},
+                                      params={"api": form["api"], "method": "upload", "version": "1", "_sid": self._sid}),
+                   retry=False)
 
     def delete_face(self, face_id: int, person_id: int) -> None:
         """Hard-deletes the face record (it is not an unassign)."""
@@ -193,26 +218,59 @@ class PhotosClient:
         return {"X-SYNO-TOKEN": self._token} if self._token else {}
 
     def _call(self, api: str, method: str, *, version: str = "1", **params) -> dict:
-        form = {"api": api, "version": version, "method": method, "_sid": self._sid, **params}
-        return self._post("/webapi/entry.cgi", form)
+        """A call that changes something: made once."""
+        return self._send(lambda: self._entry(api, method, version, params), retry=False)
+
+    def _read(self, api: str, method: str, *, version: str = "1", **params) -> dict:
+        """A call that only reads: tried again when the NAS could not be reached."""
+        return self._send(lambda: self._entry(api, method, version, params), retry=True)
+
+    def _entry(self, api: str, method: str, version: str, params: dict) -> dict:
+        return self._post("/webapi/entry.cgi", {"api": api, "version": version, "method": method, "_sid": self._sid, **params})
+
+    def _send(self, attempt: Callable[[], T], *, retry: bool) -> T:
+        """`attempt()`, and once more after logging in again when the NAS says the session has ended (it then did
+        nothing, so this is safe for a write too). `attempt` must read the session id when it is called."""
+        try:
+            return self._tries(attempt, retry)
+        except SynologyError as exc:
+            if exc.code not in SESSION_ENDED:
+                raise
+            log.warning("%s: the NAS session has ended, logging in again", exc)
+        self._login()
+        return self._tries(attempt, retry)
+
+    @staticmethod
+    def _tries(attempt: Callable[[], T], retry: bool) -> T:
+        """`attempt()`, tried again after each wait of BACKOFF_SECONDS while the NAS cannot be reached, if `retry`."""
+        for wait in BACKOFF_SECONDS if retry else ():
+            try:
+                return attempt()
+            except SynologyError as exc:
+                if not exc.transient:
+                    raise
+                log.warning("%s, trying again in %d s", exc, wait)
+                time.sleep(wait)
+        return attempt()
 
     def _paged(self, api: str, method: str, **params) -> list[dict]:
         rows, offset = [], 0
         while True:
-            page = self._call(api, method, offset=offset, limit=PAGE_SIZE, **params)["list"]
+            page = self._read(api, method, offset=offset, limit=PAGE_SIZE, **params)["list"]
             rows += page
             if len(page) < PAGE_SIZE:
                 return rows
             offset += PAGE_SIZE
 
-    def _post(self, path: str, form: dict) -> dict:
+    def _post(self, path: str, form: dict, **extra) -> dict:
+        """One request and its answer's data. `extra` goes to requests as it is (a query, files)."""
         label = f"{form.get('api')}.{form.get('method')}"
         try:
             response = self._http.post(self._creds.base_url + path, data=form,
-                                       headers=self._headers(), timeout=TIMEOUT_SECONDS)
+                                       headers=self._headers(), timeout=TIMEOUT_SECONDS, **extra)
             payload = response.json()
         except (requests.RequestException, ValueError) as exc:
-            raise SynologyError(f"{label} request failed ({type(exc).__name__})") from None
+            raise _failed(f"{label} request", exc) from None
         if not payload.get("success"):
             code = payload.get("error", {}).get("code")
             raise SynologyError(f"{label} failed with error code {code}", code)

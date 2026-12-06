@@ -216,3 +216,14 @@ def test_the_settings_check_says_what_every_run_will_use_and_fails_for_a_file_th
     config.SETTINGS_FILE.write_text('{"apply": true}', encoding="utf-8")
     check = admin._check_settings()
     assert check.status == "fail" and "'apply' is a choice for one run" in check.detail
+
+
+def test_doctor_warns_when_ffprobe_is_missing(monkeypatch):
+    monkeypatch.setattr(admin.shutil, "which", lambda name: None if name == "ffprobe" else name)
+    check = admin._check_ffprobe()
+    assert (check.name, check.status) == ("ffprobe", "warn") and "not found on PATH" in check.detail
+
+
+def test_doctor_is_content_with_ffprobe_on_the_path(monkeypatch):
+    monkeypatch.setattr(admin.shutil, "which", lambda name: f"/usr/bin/{name}")
+    assert admin._check_ffprobe().status == "ok"

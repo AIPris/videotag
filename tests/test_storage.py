@@ -269,3 +269,37 @@ def test_the_copy_is_always_a_complete_earlier_state_even_after_a_fallback(tmp_p
     recovered.save()  # the broken file is never kept as the copy
     assert State.load(tmp_path / "state.json.bak").rejected == {(1, 2)}
     assert State.load(path).rejected == {(1, 2), (5, 6)}
+
+
+# -- a file another program holds open for a moment (Windows) ---------------------------------------------------------
+
+def held_for(times, monkeypatch):
+    """os.replace that fails like Windows does while another program (a dashboard read, antivirus, the search indexer)
+    has the file open, `times` times, and then works."""
+    from videotag import storage
+    real, calls = os.replace, []
+
+    def replace(source, target):
+        calls.append(target)
+        if len(calls) <= times:
+            raise PermissionError(13, "The process cannot access the file because it is being used by another process")
+        real(source, target)
+
+    monkeypatch.setattr(storage.os, "replace", replace)
+    monkeypatch.setattr(storage, "REPLACE_WAITS", (0, 0, 0))
+    return calls
+
+
+def test_a_file_another_program_holds_for_a_moment_is_still_written(tmp_path, monkeypatch):
+    from videotag.storage import write_text_atomically
+    calls = held_for(2, monkeypatch)
+    write_text_atomically(tmp_path / "settings.json", "new")
+    assert (tmp_path / "settings.json").read_text(encoding="utf-8") == "new" and len(calls) == 3
+
+
+def test_a_file_that_stays_held_is_an_error_after_a_few_tries(tmp_path, monkeypatch):
+    from videotag.storage import write_text_atomically
+    calls = held_for(99, monkeypatch)
+    with pytest.raises(PermissionError):
+        write_text_atomically(tmp_path / "settings.json", "new")
+    assert len(calls) == 4

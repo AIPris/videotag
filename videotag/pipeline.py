@@ -123,7 +123,10 @@ def run(client: PhotosClient, engine: FaceEngine, describer: Describer | None, o
         log.info("%s: %d references, threshold %.3f, confident tags %s", model.name, len(model.references),
                  model.threshold, "allowed" if model.can_auto else "not allowed (suggestions only)")
     if accuracy_file is not None:
-        accuracy.save(accuracy_file, accuracy.report(sets, models))
+        try:
+            accuracy.save(accuracy_file, accuracy.report(sets, models))
+        except OSError as exc:  # the report is for reading only: the run does not depend on it
+            log.warning("the accuracy report could not be written (%s): %s", type(exc).__name__, exc)
     evidence = Evidence(models, options.min_frames, evidence_dir) if evidence_dir is not None else None
     log.info("library: %d photos, %d videos", len(library.photos), len(library.videos))  # cue for runlog.py: analysis starts
     videos = _videos_to_analyse(library.videos, options, album)
