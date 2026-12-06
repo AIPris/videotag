@@ -245,6 +245,40 @@ def test_a_video_the_user_tagged_by_hand_without_a_face_the_tool_sees_gets_no_li
     assert "no face link for Alice on video 1" in caplog.text
 
 
+def test_a_face_link_whose_crop_cannot_be_cut_is_still_recorded_and_the_run_goes_on(tmp_path, monkeypatch, caplog):
+    prepare(monkeypatch)
+    def no_ffmpeg(client, video, sampling, sighting):
+        raise RuntimeError("ffmpeg was not found on PATH")
+    monkeypatch.setattr(pipeline, "frame_crop", no_ffmpeg)
+    client, state = RecordingClient(), State(tmp_path / "state.json")
+    with caplog.at_level("INFO", logger="videotag"):
+        run(client, state, apply=True)
+    assert client.faces == {1: [{"face_id": 301, "person_id": 7}]} and client.face_uploads == []
+    assert State.load(tmp_path / "state.json").faces == {(1, 7): 301}
+    assert "EN: A cat." in client.descriptions[1]
+    assert any(r.levelname == "WARNING" and "ffmpeg was not found" in r.getMessage() for r in caplog.records)
+
+
+def test_a_failing_check_of_the_face_links_does_not_keep_the_descriptions_and_the_album_from_being_written(
+        tmp_path, monkeypatch, caplog):
+    prepare(monkeypatch)
+    bob_face = np.array([0.0, 1.0])
+    models = [PersonModel(7, "Alice", np.stack([ALICE_FACE]), threshold=0.5),  # confident: linked, so there is a check
+              PersonModel(8, "Bob", np.stack([bob_face]), threshold=0.5, can_auto=False)]  # a suggestion: into the album
+    monkeypatch.setattr(pipeline, "person_models", lambda sets, threshold: models)
+    both = [[SimpleNamespace(embedding=ALICE_FACE, box=(0.1, 0.1, 0.4, 0.4)),
+             SimpleNamespace(embedding=bob_face, box=(0.5, 0.1, 0.8, 0.4))]]
+    monkeypatch.setattr(pipeline, "analyse_videos", analysis_of(Outcome(VIDEO, both * 3, CAT, sampling=THOROUGH)))
+    client, state = RecordingClient(), State(tmp_path / "state.json")
+    def photos_is_busy(person_id):
+        raise SynologyError("SYNO.Foto.Browse.Item.list failed", 119)
+    client.person_item_ids = photos_is_busy
+    with caplog.at_level("INFO", logger="videotag"):
+        run(client, state, apply=True)
+    assert "EN: A cat." in client.descriptions[1] and client.album_adds == [(900, [1])]
+    assert any(r.levelname == "WARNING" and "SYNO.Foto.Browse.Item.list failed" in r.getMessage() for r in caplog.records)
+
+
 def test_an_applied_run_writes_the_bilingual_description_block(tmp_path, monkeypatch):
     prepare(monkeypatch)
     client, state = RecordingClient(), State(tmp_path / "state.json")

@@ -168,7 +168,7 @@ Things to decide, and know:
 
 ### Test the task properly
 
-Once everything is cached (including the face crops of the matched videos, which the first run after an update makes), a scheduled run never calls ffmpeg, never loads the model and never downloads anything, which are exactly the things most likely to break under Task Scheduler (shorter `PATH`, different user profile, no console). If a video still needs its crops and ffmpeg is missing, the run logs a warning and keeps the video's saved results; it does not turn it into a failure. So after registering:
+Once everything is cached (including the face crops of the matched videos, which the first run after an update makes), a scheduled run with nothing new to link never calls ffmpeg, never loads the model and never downloads anything, which are exactly the things most likely to break under Task Scheduler (shorter `PATH`, different user profile, no console). A run that adds a People-page link (for example after you confirmed a suggestion) does download that video and cut the link's crop with ffmpeg. If ffmpeg is missing then, the run logs a warning and goes on: a video that still needs its crops keeps its saved results, and a new link is made and recorded without its crop. So after registering:
 
 1. Force a cache miss for one video: delete its files `state\faces\<id>.npz` and `state\describe\<id>.json` in the data folder.
 2. Start the task: `schtasks /Run /TN videotag`.

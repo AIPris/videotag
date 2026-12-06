@@ -52,6 +52,16 @@ def plan_face_changes(desired: set[tuple[int, int]], state: State, faces_by_vide
     return actions
 
 
+def _optional(what: str, step: Callable[[], object]) -> None:
+    """The optional parts of a link: the crop Photos shows, and the check that Photos lists the video. Whatever stops
+    one of them (no ffmpeg, a frame that cannot be cut, a busy NAS) is a warning, never the end of the run: the face
+    record itself is stored and recorded by then, and the descriptions and the album still have to be written."""
+    try:
+        step()
+    except Exception as exc:  # noqa: BLE001 - see above; any failure here is the same convenience lost
+        log.warning("%s failed: %s: %s", what, type(exc).__name__, exc)
+
+
 def _add(client: PhotosClient, action: FaceAction, sighting: Sighting, crop: Callable[[], bytes]) -> int:
     before = {face["face_id"] for face in client.item_faces(action.video_id)}
     try:
@@ -63,10 +73,7 @@ def _add(client: PhotosClient, action: FaceAction, sighting: Sighting, crop: Cal
     if not stored:
         raise SynologyError(f"no face was stored on video {action.video_id}")
     face_id = stored[0]["face_id"]
-    try:
-        client.upload_face_crop(face_id, crop())
-    except SynologyError as exc:
-        log.warning("crop upload for face %d failed: %s", face_id, exc)
+    _optional(f"crop for face {face_id}", lambda: client.upload_face_crop(face_id, crop()))
     return face_id
 
 
@@ -97,7 +104,12 @@ def execute_faces(client: PhotosClient, state: State, actions: list[FaceAction],
 
 
 def verify_links(client: PhotosClient, state: State) -> None:
-    """Warn about videos this tool linked that Photos does not list for the person."""
+    """Warn about videos this tool linked that Photos does not list for the person. Only a check, so a failure is a
+    warning too."""
+    _optional("checking the face links", lambda: _verify_links(client, state))
+
+
+def _verify_links(client: PhotosClient, state: State) -> None:
     for person_id in sorted({person for _, person in state.faces}):
         listed = client.person_item_ids(person_id)
         for video_id in sorted(video for video, person in state.faces if person == person_id and video not in listed):
