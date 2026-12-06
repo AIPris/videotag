@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 MODEL_ID = "Qwen/Qwen3-VL-4B-Instruct"
+MIN_TRANSFORMERS = "5.20.2"  # the oldest release descriptions were made with (tested, not the oldest that works): as pyproject
 PROMPT_VERSION = "v1"  # bumping it makes every video get described again
 FRAMES = 6
 MAX_SIDE = 640
@@ -104,10 +105,15 @@ def parse_description(answer: str) -> Description | None:
     )
 
 
+class ModelUnavailable(RuntimeError):
+    """The model could not be loaded, so nothing can be described this run."""
+
+
 class Describer:
     def __init__(self) -> None:
         self._model = None
         self._processor = None
+        self.unavailable: str | None = None  # why the model could not be loaded, once loading it failed
 
     def _load(self) -> None:
         import torch
@@ -117,12 +123,18 @@ class Describer:
         self._model = AutoModelForImageTextToText.from_pretrained(MODEL_ID, dtype=torch.bfloat16, device_map="cuda")
 
     def describe(self, frames: list[Path]) -> Description | None:
-        """None when the model's answer was unusable; model or GPU failures raise."""
+        """None when the model's answer was unusable; model or GPU failures raise. Loading is tried once: when it
+        fails, this and every later call raise ModelUnavailable."""
+        if self.unavailable is not None:
+            raise ModelUnavailable(self.unavailable)
+        if self._model is None:
+            try:
+                self._load()
+            except Exception as exc:
+                self.unavailable = f"{type(exc).__name__}: {exc}"
+                raise ModelUnavailable(self.unavailable) from exc
         import torch
         from PIL import Image
-
-        if self._model is None:
-            self._load()
         images = []
         for path in frames:
             image = Image.open(path).convert("RGB")

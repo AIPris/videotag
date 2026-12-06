@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from . import descache, facecache
-from .describe import FRAMES, Describer, Description, evenly, evenly_in_time
+from .describe import FRAMES, Describer, Description, ModelUnavailable, evenly, evenly_in_time
 from .faces import Face, FaceEngine
 from .sampling import Sampling
 from .scanner import video_frames
@@ -71,10 +71,17 @@ _END = object()
 
 
 def _describe(describer: Describer, video: dict, frames: list[Path]) -> Description | None:
-    """One description, cached. A model or GPU failure is logged and not cached, so it is tried again next run."""
+    """One description, cached. A model or GPU failure is logged and not cached, so it is tried again next run; a model
+    that cannot be loaded is reported once, and no other video is described this run."""
+    if describer.unavailable is not None:
+        return None
     key = descache.cache_key(video)
     try:
         description = describer.describe(evenly(frames, FRAMES))
+    except ModelUnavailable as exc:
+        log.error("the description model could not be loaded (%s): no video is described this run, they are described "
+                  "on a later one", exc)
+        return None
     except Exception as exc:  # noqa: BLE001 - a broken model must not stop the people pipeline
         log.error("describing %s failed: %s: %s", video["id"], type(exc).__name__, exc)
         return None

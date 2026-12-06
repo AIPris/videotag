@@ -1,6 +1,8 @@
 """Commands that look after the installation rather than the library: credentials and a health check."""
 import getpass
+import importlib.metadata
 import importlib.util
+import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +22,7 @@ from .credentials import (
     parse_legacy_file,
     vault_name,
 )
+from .describe import MIN_TRANSFORMERS
 from .face_models import problems as face_model_problems
 from .settings import SettingsError
 from .state import State, StateError
@@ -150,9 +153,25 @@ def _check_face_models() -> Check:
     return Check("face models", "ok", f"present in {MODELS_DIR} and checked against their pinned SHA-256")
 
 
+def _release(version: str) -> tuple[int, ...]:
+    """The numbers a version starts with: "5.20.2" and "5.20.2.dev0" both give (5, 20, 2)."""
+    return tuple(int(part) for part in re.match(r"\d+(?:\.\d+)*", version)[0].split("."))
+
+
+def _transformers_too_old() -> Check | None:
+    installed = importlib.metadata.version("transformers")
+    if _release(installed) >= _release(MIN_TRANSFORMERS):
+        return None
+    return Check("descriptions", "warn", f"transformers {installed} is older than {MIN_TRANSFORMERS}, the oldest release "
+                                         "descriptions were tested with: update it, or a run may describe nothing")
+
+
 def _check_description_model() -> Check:
     if importlib.util.find_spec("torch") is None or importlib.util.find_spec("transformers") is None:
         return Check("descriptions", "warn", "torch/transformers are not installed: runs need --no-describe")
+    too_old = _transformers_too_old()
+    if too_old is not None:
+        return too_old
     import torch
     from huggingface_hub import try_to_load_from_cache
 

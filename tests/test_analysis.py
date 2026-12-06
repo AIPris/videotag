@@ -36,6 +36,7 @@ class World:
         self.download_fails, self.engine_fails = {}, {}            # video id -> exception
         self.on_prepared, self.on_describe = {}, {}                # video id -> callable
         self.client, self.engine, self.describer = object(), self, self
+        self.unavailable = None                                    # the describer's: its model loaded
         self.frames_per_video = FRAMES_PER_VIDEO
         self.cut_under = []                                        # the sampling rule of every cut
 
@@ -549,3 +550,25 @@ def test_nothing_is_left_behind_after_an_error_either(world):
         list(analyse(world, range(1, 6), prefetch=3))
     assert not any(thread.name == HELPER for thread in threading.enumerate())
     assert list(world.tmp.iterdir()) == []
+
+
+def test_a_model_that_cannot_be_loaded_is_reported_once_and_no_video_is_marked_described(world, caplog):
+    from videotag.describe import ModelUnavailable
+
+    class Unloadable:
+        unavailable, attempts = None, 0
+
+        def describe(self, frames):
+            self.attempts += 1
+            self.unavailable = "OSError: CUDA driver not found"
+            raise ModelUnavailable(self.unavailable)
+
+    world.describer = Unloadable()
+    with caplog.at_level("WARNING", logger="videotag"):
+        outcomes = list(analyse(world, [1, 2, 3]))
+    assert world.describer.attempts == 1
+    assert [record.getMessage() for record in caplog.records] == [
+        "the description model could not be loaded (OSError: CUDA driver not found): no video is described this run, "
+        "they are described on a later one"]
+    assert all(o.error is None and len(o.faces) == FRAMES_PER_VIDEO for o in outcomes)  # faces are unaffected
+    assert not any(analysis.is_analysed(video(n), describe=True) for n in (1, 2, 3))  # tried again next run

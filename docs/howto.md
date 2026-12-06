@@ -57,7 +57,7 @@ videotag --help
 videotag doctor
 ```
 
-`doctor` checks the install, the data folder, ffmpeg and ffprobe, the stored login, a real NAS login, the face models, the GPU and the description model, the state file and whether a scheduled task exists. `[warn]` lines are fine on a first run (the models are downloaded when first needed); `[FAIL]` lines must be fixed first.
+`doctor` checks the install, the data folder, ffmpeg and ffprobe, the stored login, a real NAS login, the face models, the GPU and the description model (with the transformers version it was tested with), the state file and whether a scheduled task exists. `[warn]` lines are fine on a first run (the models are downloaded when first needed); `[FAIL]` lines must be fixed first.
 
 ## Connect to your NAS
 
@@ -326,6 +326,7 @@ pip uninstall videotag
 | `ffmpeg was not found on PATH` | A task can have a shorter `PATH` than your terminal. Put ffmpeg in a system-wide `PATH` folder, or run the task as the user whose `PATH` has it. |
 | `PyTorch cannot see a CUDA GPU` | Install a CUDA build of torch (`pip install torch --index-url https://download.pytorch.org/whl/cu128`), update the driver, or use `--no-describe`. |
 | CUDA out of memory | Another program is using the GPU. Close it; the model needs about 9 GB. |
+| `the description model could not be loaded (...)` | Logged once; that run describes no video, and faces and tags are unaffected. The videos are described on a later run. The reason is in the brackets; `videotag doctor` checks the GPU, the model and the transformers version. |
 | `skipped: another run holds run.lock` (exit 2) | A run is in progress. If none is, delete `state\run.lock` (it is also ignored once nobody has refreshed it for 6 hours). |
 | `state file ... is unreadable` | `state\state.json` was edited with a tool that broke it, and `state\state.json.bak` (the state before the last change, which the tool falls back to on its own) cannot be read either. Restore your backup. Deleting it makes the tool forget which tags are its own. |
 | `login failed` or error code 4xx at startup | Wrong or changed password: `videotag credentials set`. Wrong address: it must be `https://...`. Private certificate: set `VIDEOTAG_CA_BUNDLE`. |

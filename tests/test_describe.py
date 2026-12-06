@@ -79,3 +79,29 @@ def test_evenly_in_time_never_hands_over_the_same_frame_twice_and_returns_a_shor
     frames = [Path(f"f{number}.jpg") for number in range(7)]
     assert evenly_in_time(frames, [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 100.0], 6) == [frames[0], frames[5], frames[6]]
     assert evenly_in_time(frames[:2], [0.0, 1.0], 6) == frames[:2]
+
+
+# -- a model that cannot be loaded -------------------------------------------------------------------------------------
+
+def test_a_model_that_cannot_be_loaded_is_tried_once_and_then_reported_as_unavailable(monkeypatch):
+    from videotag import describe
+    attempts = []
+
+    def load(self):
+        attempts.append(1)
+        raise OSError("CUDA driver not found")
+
+    monkeypatch.setattr(describe.Describer, "_load", load)
+    describer = describe.Describer()
+    for _ in range(3):
+        with pytest.raises(describe.ModelUnavailable, match="OSError: CUDA driver not found"):
+            describer.describe([])
+    assert attempts == [1] and describer.unavailable == "OSError: CUDA driver not found"
+
+
+def test_the_oldest_tested_transformers_is_the_bound_the_package_declares():
+    import tomllib
+
+    from videotag.describe import MIN_TRANSFORMERS
+    project = tomllib.loads((Path(__file__).parent.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert f"transformers>={MIN_TRANSFORMERS}" in project["optional-dependencies"]["describe"]

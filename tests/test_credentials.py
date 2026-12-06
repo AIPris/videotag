@@ -227,3 +227,14 @@ def test_doctor_warns_when_ffprobe_is_missing(monkeypatch):
 def test_doctor_is_content_with_ffprobe_on_the_path(monkeypatch):
     monkeypatch.setattr(admin.shutil, "which", lambda name: f"/usr/bin/{name}")
     assert admin._check_ffprobe().status == "ok"
+
+
+@pytest.mark.parametrize(("installed", "status"), [("4.57.1", "warn"), ("5.20.1", "warn"), ("5.20.2", None),
+                                                   ("6.0.0.dev0", None)])
+def test_doctor_warns_about_a_transformers_older_than_the_one_descriptions_were_tested_with(monkeypatch, installed, status):
+    monkeypatch.setattr(admin.importlib.util, "find_spec", lambda name: object())
+    monkeypatch.setattr(admin.importlib.metadata, "version", lambda name: installed)
+    check = admin._transformers_too_old()
+    assert (check.status if check else None) == status
+    if check:
+        assert installed in check.detail and "5.20.2" in check.detail
