@@ -235,6 +235,26 @@ def test_a_limit_that_is_not_a_positive_whole_number_is_refused(run_options, cap
     assert "positive whole number" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("frames", ["0", "-3", "two"])
+def test_min_frames_that_is_not_a_positive_whole_number_is_refused_before_anything_starts(run_options, capsys, frames):
+    """With 0 every person with solid references would be a confident match on every video."""
+    with pytest.raises(SystemExit):
+        cli.main(["run", "--min-frames", frames])
+    assert "positive whole number" in capsys.readouterr().err and run_options == []
+
+
+@pytest.mark.parametrize("threshold", ["nan", "inf", "-0.5", "0.05", "0.362", "1.01", "high"])
+def test_a_threshold_outside_the_documented_range_is_refused_before_anything_starts(run_options, capsys, threshold):
+    with pytest.raises(SystemExit):
+        cli.main(["run", "--threshold", threshold])
+    assert "from 0.363 to 1" in capsys.readouterr().err and run_options == []
+
+
+def test_a_threshold_inside_the_range_and_min_frames_reach_the_run(run_options):
+    assert cli.main(["run", "--threshold", "0.363"]) == 0 and cli.main(["run", "--threshold", "1", "--min-frames", "1"]) == 0
+    assert [(options.threshold, options.min_frames) for options, _ in run_options] == [(0.363, 2), (1.0, 1)]
+
+
 def test_the_albums_command_lists_your_own_albums_and_not_the_one_made_by_the_tool(monkeypatch, tmp_path, capsys):
     class Client:
         def albums(self):

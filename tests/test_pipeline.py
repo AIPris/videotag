@@ -162,6 +162,18 @@ def test_negative_run_write_budget_is_refused_before_execution():
         pipeline.RunOptions(True, THOROUGH, 2, -1)
 
 
+@pytest.mark.parametrize("min_frames", [0, -1])
+def test_run_options_refuse_fewer_than_one_matching_frame(min_frames):
+    with pytest.raises(ValueError, match="min_frames"):
+        pipeline.RunOptions(False, THOROUGH, min_frames, 10)
+
+
+@pytest.mark.parametrize("threshold", [float("nan"), float("inf"), 0.05, 1.5])
+def test_run_options_refuse_a_threshold_outside_the_range(threshold):
+    with pytest.raises(ValueError, match="threshold"):
+        pipeline.RunOptions(False, THOROUGH, 2, 10, threshold)
+
+
 def test_zero_run_budget_makes_no_nas_writes(tmp_path, monkeypatch):
     prepare(monkeypatch, can_auto=False)
     client, state = RecordingClient(), State(tmp_path / "state.json")

@@ -15,7 +15,7 @@ from .facelinks import FaceAction, execute_faces, plan_face_changes, sync_face_f
 from .faces import FaceEngine
 from .library import load_library
 from .live import LiveRun
-from .matcher import PersonModel, Sighting, best_hit, match_video
+from .matcher import PersonModel, Sighting, best_hit, match_video, threshold_range, valid_threshold
 from .references import build_references
 from .runlog import slice_message
 from .sampling import Sampling
@@ -42,6 +42,10 @@ class RunOptions:
     def __post_init__(self) -> None:
         if self.max_writes < 0:
             raise ValueError("max_writes must be nonnegative")
+        if self.min_frames < 1:
+            raise ValueError("min_frames must be at least 1: with fewer, everyone would match every video")
+        if self.threshold is not None and not valid_threshold(self.threshold):
+            raise ValueError(f"threshold must be a number {threshold_range()}")
         if self.apply and self.slice.narrows:
             raise SliceError("a slice is for a dry run: a real run always covers the whole library")
 

@@ -7,6 +7,17 @@ import numpy as np
 TOP_K = 3
 DEFAULT_MATCH = 0.363  # OpenCV's documented SFace cosine threshold; per-person values are calibrated
 DEFAULT_MIN_FRAMES = 2
+MAX_MATCH = 1.0  # similarities of normalised faces never exceed this: a higher threshold would match nobody
+
+
+def valid_threshold(value: float) -> bool:
+    """Whether a threshold set by hand means something: from OpenCV's documented value (also the floor of the calibrated
+    ones) up to 1. NaN fails both comparisons."""
+    return DEFAULT_MATCH <= value <= MAX_MATCH
+
+
+def threshold_range() -> str:
+    return f"from {DEFAULT_MATCH} to {MAX_MATCH:g}"
 
 
 class Decision(StrEnum):

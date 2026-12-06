@@ -38,7 +38,7 @@ from .faces import FaceEngine
 from .library import load_library
 from .live import LIVE_NAME, LiveRun
 from .lock import AlreadyRunning, single_run
-from .matcher import DEFAULT_MATCH, DEFAULT_MIN_FRAMES
+from .matcher import DEFAULT_MIN_FRAMES, threshold_range, valid_threshold
 from .pipeline import RunOptions, run
 from .references import build_references
 from .runlog import UNDO_STARTED, removed_message, started_message
@@ -77,6 +77,16 @@ def _positive_whole_number(text: str) -> int:
         value = 0
     if value < 1:
         raise argparse.ArgumentTypeError("must be a positive whole number")
+    return value
+
+
+def _threshold(text: str) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        value = float("nan")
+    if not valid_threshold(value):
+        raise argparse.ArgumentTypeError(f"must be a number {threshold_range()}")
     return value
 
 
@@ -194,12 +204,12 @@ def build_parser() -> argparse.ArgumentParser:
                             help="dry run only: skip videos that already have a saved result, whatever preset made it")
     run_parser.add_argument("--album", type=int, default=None, metavar="ID",
                             help="dry run only: only the videos of this album of yours (`videotag albums` lists them)")
-    run_parser.add_argument("--min-frames", type=int, default=DEFAULT_MIN_FRAMES,
-                            help="matching frames needed for a confident tag")
+    run_parser.add_argument("--min-frames", type=_positive_whole_number, default=DEFAULT_MIN_FRAMES,
+                            help="matching frames needed for a confident tag (at least 1)")
     run_parser.add_argument("--max-writes", type=_write_limit, default=DEFAULT_MAX_WRITES, metavar="N|all",
                             help="most changes of each kind written per run, or 'all' for no limit")
-    run_parser.add_argument("--threshold", type=float, default=None,
-                            help=f"use this similarity for everyone instead of the calibrated values (floor is {DEFAULT_MATCH})")
+    run_parser.add_argument("--threshold", type=_threshold, default=None,
+                            help=f"use this similarity for everyone instead of the calibrated values ({threshold_range()})")
     run_parser.add_argument("--describe", action=argparse.BooleanOptionalAction, default=None,
                             help="write bilingual descriptions (saved setting, else yes); --no-describe never loads the "
                                  "vision-language model")

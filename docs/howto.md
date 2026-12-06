@@ -283,8 +283,8 @@ Everything here lives in the dashboard's Overview and Videos tabs and needs no N
 | `--max-writes N` or `all` | 100 | Most changes written per kind per run; `all` has no limit |
 | `--preset P` | saved setting, else `thorough` | `thorough`, `balanced` or `fast`: how densely videos without a saved result are cut into frames |
 | `--reanalyse` | off | Also redo the saved results that were made under another preset |
-| `--min-frames N` | 2 | Matching frames needed for a confident tag |
-| `--threshold X` | calibrated per person | One similarity for everyone instead (floor 0.363) |
+| `--min-frames N` | 2 | Matching frames needed for a confident tag (at least 1) |
+| `--threshold X` | calibrated per person | One similarity for everyone instead, from 0.363 (OpenCV's documented value, also the floor of the calibrated ones) to 1; anything else is refused |
 | `--describe` / `--no-describe` | saved setting, else on | Write descriptions, or skip them (the model is never loaded) |
 | `--limit N` | all | Dry run only: look at the first N videos |
 | `--new-only` | off | Dry run only: skip videos that already have a saved result |
