@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 import pytest
 
-from videotag import faces
+from videotag import face_models, faces
 
 # A folder holding the two face models, to test against the real ones (the tests never download them).
 REAL_MODELS = os.environ.get("VIDEOTAG_TEST_MODELS")
@@ -85,6 +85,7 @@ def test_the_real_models_load_and_run_from_a_folder_with_non_ascii_characters(un
         shutil.copy(os.path.join(REAL_MODELS, name), unicode_folder / name)
     monkeypatch.setattr(faces, "DETECTOR_MODEL", unicode_folder / faces.DETECTOR_MODEL.name)
     monkeypatch.setattr(faces, "RECOGNIZER_MODEL", unicode_folder / faces.RECOGNIZER_MODEL.name)
-    monkeypatch.setattr(faces, "MODEL_SOURCES", {faces.DETECTOR_MODEL: "x", faces.RECOGNIZER_MODEL: "x"})
+    monkeypatch.setattr(face_models, "MODEL_SOURCES", {unicode_folder / path.name: source  # checked, never downloaded
+                                                      for path, source in face_models.MODEL_SOURCES.items()})
     write_image(unicode_folder / "photo.png", frame_with_a_white_square())
     assert faces.FaceEngine().faces(unicode_folder / "photo.png") == []  # no face in it, and no error

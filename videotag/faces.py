@@ -9,30 +9,12 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import requests
 
-from .config import MODELS_DIR
+from .face_models import DETECTOR_MODEL, RECOGNIZER_MODEL, ensure_models
 
-DETECTOR_MODEL = MODELS_DIR / "face_detection_yunet_2023mar.onnx"
-RECOGNIZER_MODEL = MODELS_DIR / "face_recognition_sface_2021dec.onnx"
-MODEL_SOURCES = {
-    DETECTOR_MODEL: "face_detection_yunet",
-    RECOGNIZER_MODEL: "face_recognition_sface",
-}
-MODEL_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/{folder}/{name}"
 MODEL_VERSION = "yunet-2023mar+sface-2021dec"  # stored with cached embeddings so they are redone if the models change
 
 log = logging.getLogger("videotag")
-
-
-def ensure_models() -> None:
-    for path, folder in MODEL_SOURCES.items():
-        if path.exists():
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        response = requests.get(MODEL_URL.format(folder=folder, name=path.name), timeout=120)
-        response.raise_for_status()
-        path.write_bytes(response.content)
 
 
 Box = tuple[float, float, float, float]  # x1, y1, x2, y2 as fractions of the image width and height

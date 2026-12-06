@@ -20,6 +20,7 @@ from .credentials import (
     parse_legacy_file,
     vault_name,
 )
+from .face_models import problems as face_model_problems
 from .settings import SettingsError
 from .state import State, StateError
 from .synology import PhotosClient, SynologyError
@@ -142,11 +143,11 @@ def _check_nas(credentials: Credentials) -> Check:
 
 
 def _check_face_models() -> Check:
-    missing = [name for name in ("face_detection_yunet_2023mar.onnx", "face_recognition_sface_2021dec.onnx")
-               if not (MODELS_DIR / name).exists()]
-    if missing:
-        return Check("face models", "warn", "will be downloaded on the first run: " + ", ".join(missing))
-    return Check("face models", "ok", f"present in {MODELS_DIR}")
+    problems = face_model_problems()
+    if problems:
+        return Check("face models", "warn", "downloaded on the next run: "
+                     + ", ".join(f"{path.name} ({problem})" for path, problem in problems.items()))
+    return Check("face models", "ok", f"present in {MODELS_DIR} and checked against their pinned SHA-256")
 
 
 def _check_description_model() -> Check:

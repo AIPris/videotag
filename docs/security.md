@@ -55,6 +55,8 @@ Videos themselves are downloaded to a temporary folder, processed and deleted ag
 
 - Requests to **your NAS** (HTTPS): reading the library, downloading originals, writing tags, faces, descriptions and albums.
 - **One-time downloads**: the OpenCV face models from `github.com/opencv/opencv_zoo`, and the description model `Qwen/Qwen3-VL-4B-Instruct` from Hugging Face (about 9 GB), plus Python packages at install time.
+  - The face models come from a pinned commit of `opencv_zoo` and are kept only when their SHA-256 matches the hash pinned in `videotag/face_models.py` (the git-LFS object id of each file at that commit). A copy that does not match, such as one cut off by an interrupted download, is downloaded again, and `videotag doctor` says so. They are written to a temporary name and put in place in one step.
+  - The description model is not pinned: Hugging Face's library downloads the current revision of `Qwen/Qwen3-VL-4B-Instruct` and checks each file against the hash Hugging Face lists for it, so the files are complete, but which revision you get is up to the model's publisher.
 - Nothing else: no telemetry, no cloud AI service. Faces, frames and descriptions are processed locally.
 
 ## The dashboard
