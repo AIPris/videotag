@@ -69,8 +69,8 @@ class Gui:
             raise self.launch_error
         self.launched.append(options)
 
-    def request(self, method, path, body=None, *, token=True, host=None, origin=True):
-        connection = http.client.HTTPConnection("127.0.0.1", self.port)
+    def request(self, method, path, body=None, *, token=True, host=None, origin=True, length=None):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)  # a hung handler fails the test
         connection.putrequest(method, path, skip_host=True)
         connection.putheader("Host", host or f"127.0.0.1:{self.port}")
         if token:
@@ -78,7 +78,7 @@ class Gui:
         if origin and method == "POST":
             connection.putheader("Origin", origin if isinstance(origin, str) else f"http://127.0.0.1:{self.port}")
         data = body if isinstance(body, bytes) else json.dumps(body).encode() if body is not None else b""
-        connection.putheader("Content-Length", str(len(data)))
+        connection.putheader("Content-Length", str(len(data)) if length is None else length)
         connection.endheaders(data)
         response = connection.getresponse()
         payload = response.read()
@@ -166,6 +166,23 @@ def test_a_post_with_a_wrong_token_is_refused(gui):
 def test_a_post_from_another_origin_is_refused(gui):
     assert gui.request("POST", "/api/run", {"apply": False}, origin="http://evil.example")[0] == 403
     assert gui.launched == []
+
+
+def test_a_token_with_characters_outside_ascii_is_refused_like_any_wrong_token(gui):
+    assert gui.request("POST", "/api/run", {}, token="töken")[0] == 403
+    assert gui.launched == []
+
+
+@pytest.mark.parametrize("length", ["abc", "-5", "-1", "1e3", "²", ""])
+def test_a_body_length_that_is_not_a_whole_number_is_a_bad_request(gui, length):
+    assert gui.request("POST", "/api/run", None, length=length)[0] == (400 if length else 202)
+
+
+def test_a_refused_request_always_gets_its_answer(gui):
+    """The body is read before any answer: closing a connection with unread data makes Windows reset it, and the client
+    then loses the answer."""
+    body = {"apply": False, "padding": "x" * 2000}
+    assert {gui.request("POST", "/api/run", body, origin="http://evil.example")[0] for _ in range(200)} == {403}
 
 
 def test_a_run_is_started_with_the_options_from_the_page(gui):

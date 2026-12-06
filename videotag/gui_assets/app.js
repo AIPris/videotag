@@ -656,7 +656,7 @@ async function loadAlbums() {
 async function openRunDialog() {
   $("run-error")?.remove();
   try {
-    if (!app.settings) app.settings = await api("/api/settings");
+    app.settings = await api("/api/settings");  // as saved now: a terminal or another tab may have changed them
   } catch (error) {
     toast(`Could not load the settings: ${error.message}`);
     return;
@@ -963,13 +963,18 @@ async function poll() {
     $("stale").hidden = app.status.api === API_VERSION;
     renderRun();
     if (app.tab === "log") renderLog();
-    if (app.status.version !== app.version) {
-      app.version = app.status.version;
+    if (status.version !== app.version) {
       await loadData();
+      if (generation !== app.accountGeneration) return;
+      app.version = status.version;  // only once it is loaded: a load that failed is tried again on the next poll
     }
+    $("failing").hidden = true;
   } catch (error) {
     if (generation !== app.accountGeneration) return;
-    $("offline").hidden = false;
+    const answered = error.status !== undefined;  // the server answered with an error, rather than not at all
+    $("offline").hidden = answered;
+    $("failing").hidden = !answered;
+    $("failing").textContent = answered ? `The dashboard server answered with an error: ${error.message}. It is asked again every few seconds.` : "";
   }
   if (generation !== app.accountGeneration) return;
   const running = app.status && app.status.status.state === "running";

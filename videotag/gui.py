@@ -121,6 +121,7 @@ class Handler(BaseHTTPRequestHandler):
         self._handle(self._get)
 
     def do_POST(self) -> None:
+        self._body, self._body_refusal = self._take_body()
         self._handle(self._post)
 
     # -- plumbing ------------------------------------------------------------------------------
@@ -146,15 +147,22 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status: int, data) -> None:
         self._send(status, json.dumps(data).encode("utf-8"), "application/json")
 
-    def _read_json(self) -> dict | None:
-        """The JSON object in the request body; answers the request itself and returns None when that fails."""
-        length = int(self.headers.get("Content-Length") or 0)
+    def _take_body(self) -> tuple[bytes, tuple[int, dict] | None]:
+        """The request body, read before anything is answered (Windows resets a connection that is closed with data
+        still unread, and the client then loses the answer), and the answer to give instead when it cannot be used."""
+        text = self.headers.get("Content-Length") or "0"
+        if not (text.isascii() and text.isdigit()):  # a negative length would read until the client gives up
+            return b"", (400, {"error": "Content-Length must be a whole number"})
+        length = int(text)
         if length > MAX_BODY:
             self.rfile.read(min(length, DRAIN_LIMIT))
-            self._json(413, {"error": "request too large"})
-            return None
+            return b"", (413, {"error": "request too large"})
+        return self.rfile.read(length), None
+
+    def _read_json(self) -> dict | None:
+        """The JSON object in the request body; answers the request itself and returns None when that fails."""
         try:
-            data = json.loads(self.rfile.read(length) or b"{}")
+            data = json.loads(self._body or b"{}")
         except ValueError:
             data = None
         if not isinstance(data, dict):
@@ -187,9 +195,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self, path: str) -> None:
         host, origin = self.headers.get("Host"), self.headers.get("Origin")
-        token_ok = hmac.compare_digest(self.headers.get(TOKEN_HEADER, ""), self.server.token)
+        # as bytes: compare_digest refuses a str with characters outside ASCII, which a forged header can carry
+        token_ok = hmac.compare_digest(self.headers.get(TOKEN_HEADER, "").encode(), self.server.token.encode())
         if not token_ok or origin not in (None, f"http://{host}"):
             return self._json(403, {"error": "missing or wrong session token"})
+        if self._body_refusal:
+            return self._json(*self._body_refusal)
         if path == "/api/doctor":
             return self._run_health_check()
         if path == "/api/run":

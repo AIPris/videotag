@@ -4,6 +4,12 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
+class Refused {  // the server answered, with an error
+  constructor(status, error) { this.status = status; this.error = error; }
+}
+
+class Unreachable {}  // no answer at all
+
 function deferred() {
   let resolve;
   const promise = new Promise((done) => { resolve = done; });
@@ -26,6 +32,7 @@ function harness() {
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children = children; }
     close() { this.handlers.close?.(); }
+    remove() {}
     emit(type) { return this.handlers[type]({preventDefault() {}}); }
   }
   const requests = new Map();
@@ -40,7 +47,12 @@ function harness() {
     fetch: async (url, options) => {
       const key = `${options.method || "GET"} ${url}`;
       if (!requests.has(key)) throw new Error(`Unexpected request: ${key}`);
-      return {ok: true, json: async () => await requests.get(key)};
+      const answer = requests.get(key);
+      if (answer instanceof Unreachable) throw new TypeError("Failed to fetch");
+      if (answer instanceof Refused) {
+        return {ok: false, status: answer.status, statusText: "Error", json: async () => ({error: answer.error})};
+      }
+      return {ok: true, json: async () => await answer};
     },
   });
   const source = fs.readFileSync(path.join(__dirname, "../videotag/gui_assets/app.js"), "utf8");
@@ -133,4 +145,44 @@ test("ordinary status polls keep a sample when the library version has not chang
   h.requests.set("GET /api/status", {api: 4, version: null, status: {state: "idle"}});
   await h.run("poll()");
   assert.equal(h.run("app.spot[0].name"), "Old Alice");
+});
+
+function libraryAnswers(h, library) {
+  h.requests.set("GET /api/status", {api: h.run("API_VERSION"), version: 7, status: {state: "idle"}});
+  h.requests.set("GET /api/library", library);
+  h.requests.set("GET /api/history", []);
+  h.requests.set("GET /api/accuracy", null);
+}
+
+test("a library load that fails is tried again on the next poll, and the page says the server answered", async () => {
+  const h = harness();
+  libraryAnswers(h, new Refused(500, "internal error, see the terminal running `videotag gui`"));
+  await h.run("poll()");
+  assert.equal(h.nodes.get("offline").hidden, true);  // the server did answer
+  assert.equal(h.nodes.get("failing").hidden, false);
+  assert.match(h.nodes.get("failing").textContent, /internal error/);
+  libraryAnswers(h, {report: {name: "report"}, videos: []});
+  await h.run("poll()");
+  assert.equal(h.run("app.library.report.name"), "report");
+  assert.equal(h.nodes.get("failing").hidden, true);
+});
+
+test("a server that does not answer is shown as such", async () => {
+  const h = harness();
+  h.requests.set("GET /api/status", new Unreachable());
+  await h.run("poll()");
+  assert.equal(h.nodes.get("offline").hidden, false);
+  assert.notEqual(h.run('$("failing").hidden'), false);
+});
+
+test("the run dialog starts from the settings as they are saved now, not as they were first loaded", async () => {
+  const h = harness();
+  const presets = [{name: "thorough"}, {name: "fast"}];
+  h.run(`app.settings = {preset: "thorough", describe: true, presets: []};
+         fillPresetChoices = (select, chosen) => { select.value = chosen; }; refreshRunDialog = () => {};
+         $("run-dialog").showModal = () => {};`);
+  h.requests.set("GET /api/settings", {preset: "fast", describe: false, presets});
+  await h.run("openRunDialog()");
+  assert.equal(h.nodes.get("run-preset").value, "fast");
+  assert.equal(h.nodes.get("run-describe").checked, false);
 });
