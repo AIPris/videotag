@@ -26,11 +26,15 @@ def listed_people(item: dict) -> list[dict]:
 
 
 def fetch(client: PhotosClient, item: dict) -> Path:
-    """Download a photo's original once; later calls reuse the cached file."""
-    dest = CACHE_DIR / "photos" / f"{item['id']}{Path(item['filename']).suffix.lower()}"
+    """Download a photo's original once; later calls reuse the cached file. The copy is kept under the size and time
+    Photos reports, like the faces saved for it (refcache), so a photo that changed is downloaded again."""
+    folder = CACHE_DIR / "photos"
+    dest = folder / f"{item['id']}_{item['filesize']}_{item['time']}{Path(item['filename']).suffix.lower()}"
     if dest.exists():
         return dest
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    for older in [*folder.glob(f"{item['id']}_*"), *folder.glob(f"{item['id']}.*")]:  # earlier copies of this photo
+        older.unlink(missing_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     return client.download(item["id"], dest)
 
 
