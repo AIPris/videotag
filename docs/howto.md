@@ -141,6 +141,8 @@ You correct everything **in Photos**. The tool reads your edits on the next run 
 
 Searching `Name` also finds videos tagged `Name?` (Photos search matches any part of a tag); searching `Name?` lists only the suggestions.
 
+**A tag stays until you remove it.** The tool never takes back or downgrades a tag it wrote because a later run matches the person less strongly: after `--reanalyse` with another preset, a stricter `--threshold`, new or corrected reference photos, or a person dropping below 3 reference faces. Only you retract, so tags do not come and go between runs (a dry run on a slice sees only part of the library and could not judge the rest anyway). The dashboard therefore shows such a video as tagged even when its newest result for that person is no match. To clean up, remove the tag in Photos (it is then remembered as a rejection), or `videotag undo` removes everything the tool wrote.
+
 The album `videotag: to check` is the inbox for the suggestions: work through it by confirming or rejecting each video by tag, and it empties itself on the next run. Edit tags, not the album: a video you take out by hand comes back while its suggestion stands.
 
 Versions before this one also made one album per person (named like the person). videotag no longer touches those and does not know about them any more, so `undo` leaves them: delete them in Photos yourself.
