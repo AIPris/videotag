@@ -51,17 +51,6 @@ class Sighting:
     similarity: float
 
 
-def best_sighting(frame_faces: list[list], model: PersonModel) -> Sighting | None:
-    """Where the person is seen best: the frame and face most similar to their references."""
-    best = None
-    for index, faces in enumerate(frame_faces):
-        for face in faces:
-            similarity = face_similarity(face.embedding, model.references)
-            if best is None or similarity > best.similarity:
-                best = Sighting(index, face.box, similarity)
-    return best
-
-
 def claim(embedding: np.ndarray, models: list[PersonModel]) -> tuple[int | None, list[float]]:
     """Which person a face counts for: the one it resembles most, if that reaches their threshold (else None).
     Also the similarity to every person, in the order of `models`. Without any person nobody can claim it."""
@@ -88,6 +77,12 @@ def hit_sightings(frame_faces: list[list], models: list[PersonModel], index: int
         if hits:
             best_in_frame.append(max(hits, key=lambda sighting: sighting.similarity))
     return sorted(best_in_frame, key=lambda sighting: -sighting.similarity)[:count]
+
+
+def best_hit(frame_faces: list[list], models: list[PersonModel], index: int) -> Sighting | None:
+    """Where `models[index]` is seen best among the faces they won (see `hit_sightings`), or None if they won none."""
+    found = hit_sightings(frame_faces, models, index, count=1)
+    return found[0] if found else None
 
 
 def match_video(frame_faces: list[list], models: list[PersonModel],

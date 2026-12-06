@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from videotag.matcher import Decision, PersonModel, best_sighting, claim, decide, face_similarity, hit_sightings, match_video
+from videotag.matcher import Decision, PersonModel, best_hit, claim, decide, face_similarity, hit_sightings, match_video
 
 
 def unit(*values: float) -> np.ndarray:
@@ -84,15 +84,23 @@ def test_two_people_in_one_frame_each_get_their_hit():
         ("Alice", 2, Decision.AUTO), ("Bob", 2, Decision.AUTO)]
 
 
-def test_the_best_sighting_is_the_most_similar_face_in_the_video():
+def test_the_best_hit_is_the_most_similar_face_the_person_won():
     good_box = (0.5, 0.2, 0.7, 0.4)
     frames = [seen(STRANGER_FACE), seen(unit(1, 0.5), box=(0.0, 0.0, 0.1, 0.1)), seen(ALICE_FACE, box=good_box)]
-    sighting = best_sighting(frames, alice())
+    sighting = best_hit(frames, [alice(threshold=0.5)], 0)
     assert (sighting.frame_index, sighting.box) == (2, good_box)
 
 
-def test_no_faces_means_no_sighting():
-    assert best_sighting([[], []], alice()) is None
+def test_the_best_hit_skips_a_face_more_like_the_person_that_someone_else_won():
+    bob = PersonModel(2, "Bob", np.stack([unit(1, 0.3)]), 0.8)
+    bobs_box, alices_box = (0.0, 0.0, 0.1, 0.1), (0.5, 0.5, 0.7, 0.7)
+    frames = [seen(unit(1, 0.25), box=bobs_box), seen(unit(1, -0.3), box=alices_box)]
+    assert best_hit(frames, [alice(threshold=0.8), bob], 0).box == alices_box
+
+
+def test_no_faces_or_none_won_means_no_best_hit():
+    assert best_hit([[], []], [alice()], 0) is None
+    assert best_hit([seen(STRANGER_FACE)], [alice()], 0) is None
 
 
 # -- which faces are evidence for a person -------------------------------------------------------------

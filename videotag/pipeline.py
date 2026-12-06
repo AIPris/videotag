@@ -11,11 +11,11 @@ from .calibration import person_models
 from .describe import Describer
 from .descriptions import execute_descriptions, plan_description_changes, sync_description_feedback
 from .evidence import Evidence
-from .facelinks import execute_faces, plan_face_changes, sync_face_feedback, verify_links
+from .facelinks import FaceAction, execute_faces, plan_face_changes, sync_face_feedback, verify_links
 from .faces import FaceEngine
 from .library import load_library
 from .live import LiveRun
-from .matcher import best_sighting, match_video
+from .matcher import PersonModel, Sighting, best_hit, match_video
 from .references import build_references
 from .runlog import slice_message
 from .sampling import Sampling
@@ -53,6 +53,29 @@ def _videos_to_analyse(videos: list[dict], options: RunOptions, album: set[int] 
     picked = pick_videos(videos, chosen, album_item_ids=album, analysed=lambda video: is_analysed(video, options.describe))
     log.info(slice_message(len(picked), len(videos)))  # runlog.py counts progress against this
     return picked
+
+
+def _link_positions(face_actions: list[FaceAction], frame_faces_by_video: dict[int, list[list]],
+                    models: list[PersonModel]) -> tuple[list[FaceAction], dict[tuple[int, int], Sighting]]:
+    """Where each new face link goes: the face the person won best in the video, so never a face someone else won.
+
+    A link without such a face is dropped and the log says why: a video the user tagged by hand can hold no face the
+    tool sees as theirs. So is one for a video this run has no faces of (it could not be analysed)."""
+    index_of = {model.person_id: index for index, model in enumerate(models)}
+    kept, sightings = [], {}
+    for action in face_actions:
+        if action.kind == "add":
+            if action.video_id not in frame_faces_by_video:
+                continue
+            index = index_of[action.person_id]
+            sighting = best_hit(frame_faces_by_video[action.video_id], models, index)
+            if sighting is None:
+                log.warning("no face link for %s on video %d: the tool sees no face of theirs in it", models[index].name,
+                            action.video_id)
+                continue
+            sightings[(action.video_id, action.person_id)] = sighting
+        kept.append(action)
+    return kept, sightings
 
 
 def run(client: PhotosClient, engine: FaceEngine, describer: Describer | None, options: RunOptions,
@@ -137,10 +160,7 @@ def run(client: PhotosClient, engine: FaceEngine, describer: Describer | None, o
     for face_action in face_actions:
         log.info("plan: %s face of person %d on video %d", face_action.kind, face_action.person_id, face_action.video_id)
 
-    models_by_id = {model.person_id: model for model in models}
-    sightings = {(a.video_id, a.person_id): best_sighting(frame_faces_by_video[a.video_id], models_by_id[a.person_id])
-                 for a in face_actions if a.kind == "add" and a.video_id in frame_faces_by_video}
-    face_actions = [a for a in face_actions if a.kind == "remove" or (a.video_id, a.person_id) in sightings]
+    face_actions, sightings = _link_positions(face_actions, frame_faces_by_video, models)
 
     description_actions = plan_description_changes(state, library.videos, descriptions)
     for description_action in description_actions:

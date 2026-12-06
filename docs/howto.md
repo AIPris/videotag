@@ -131,7 +131,7 @@ You correct everything **in Photos**. The tool reads your edits on the next run 
 | Reject a person on a video | Remove the tag `Name` from the video, **or** remove the person from the video in the People view | Remembers the rejection, takes its own tag and face link back, never adds them again |
 | Reject a suggestion | Remove the tag `Name?` | Never suggests that person for that video again; the video leaves the album `videotag: to check` unless another suggestion is still on it |
 | Confirm a suggestion | Add the tag `Name` to the video (keep or remove `Name?`) | Treats the video as confirmed, links it on the People page, removes its own `Name?`; the video leaves the album `videotag: to check` unless another suggestion is still on it |
-| Add someone it missed | Add the tag `Name` | Same as confirming |
+| Add someone it missed | Add the tag `Name` | Same as confirming. The People-page link needs a face of theirs that the tool can see in the video; without one the video keeps your tag but gets no link, and the log says why |
 | Remove the generated description | Delete the `[vt] ... [/vt]` block (keep your own text) | Never writes a description for that video again |
 | Keep your own wording | Edit inside the block | The block is yours now: left alone, even by `undo` |
 | Add your own notes | Write before or after the block | Untouched |

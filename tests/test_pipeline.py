@@ -205,6 +205,46 @@ def test_an_applied_run_links_the_video_to_the_person_with_one_face_and_a_crop(t
     assert State.load(tmp_path / "state.json").faces == {(1, 7): 301}
 
 
+def at_degrees(degrees):
+    return np.array([np.cos(np.radians(degrees)), np.sin(np.radians(degrees))])
+
+
+def linking_with(monkeypatch, frames, video=VIDEO):
+    """Alice (references at 0 degrees) and Bob (at 20 degrees); records the box of every face added and every crop cut."""
+    prepare(monkeypatch, video=video)
+    models = [PersonModel(7, "Alice", np.stack([at_degrees(0)]), threshold=0.8),
+              PersonModel(8, "Bob", np.stack([at_degrees(20)]), threshold=0.8)]
+    monkeypatch.setattr(pipeline, "person_models", lambda sets, threshold: models)
+    monkeypatch.setattr(pipeline, "analyse_videos", analysis_of(Outcome(video, frames, CAT, sampling=THOROUGH)))
+    client, boxes, cropped = RecordingClient(), [], []
+    add_face = client.add_face
+    def recording_add_face(video_id, person_id, box):
+        boxes.append((person_id, box))
+        add_face(video_id, person_id, box)
+    client.add_face = recording_add_face
+    monkeypatch.setattr(pipeline, "frame_crop", lambda client, video, sampling, sighting: cropped.append(sighting.box) or b"jpeg")
+    return client, boxes, cropped
+
+
+def test_a_face_link_uses_a_face_the_person_won_never_the_one_most_like_them_that_someone_else_won(tmp_path, monkeypatch):
+    bobs_face = SimpleNamespace(embedding=at_degrees(15), box=(0.1, 0.1, 0.2, 0.2))    # Bob 0.996, Alice 0.966: Bob's
+    alices_face = SimpleNamespace(embedding=at_degrees(-25), box=(0.5, 0.5, 0.7, 0.7))  # Alice 0.906, Bob 0.707: Alice's
+    client, boxes, cropped = linking_with(monkeypatch, [[bobs_face], [alices_face], [alices_face]])
+    run(client, State(tmp_path / "state.json"), apply=True)
+    assert boxes == [(7, alices_face.box)] and cropped == [alices_face.box]
+
+
+def test_a_video_the_user_tagged_by_hand_without_a_face_the_tool_sees_gets_no_link_and_the_run_goes_on(
+        tmp_path, monkeypatch, caplog):
+    tagged_by_hand = {**VIDEO, "additional": {"tag": [{"id": 50, "name": "Alice"}], "description": ""}}
+    client, boxes, _ = linking_with(monkeypatch, [[], [], []], video=tagged_by_hand)
+    with caplog.at_level("INFO", logger="videotag"):
+        run(client, State(tmp_path / "state.json"), apply=True)
+    assert boxes == [] and client.faces == {}
+    assert "EN: A cat." in client.descriptions[1]
+    assert "no face link for Alice on video 1" in caplog.text
+
+
 def test_an_applied_run_writes_the_bilingual_description_block(tmp_path, monkeypatch):
     prepare(monkeypatch)
     client, state = RecordingClient(), State(tmp_path / "state.json")
