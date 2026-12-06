@@ -1,10 +1,21 @@
-import keyring
-import pytest
-from keyring.backend import KeyringBackend
-from keyring.errors import PasswordDeleteError
+import atexit
+import os
+import shutil
+import tempfile
 
-from videotag import accounts, config
-from videotag.credentials import ENV_NAMES
+# Before anything imports the package: every data path it binds at import time (state, caches, models, log, reports)
+# then lies in a throw-away folder, so a test that forgets to patch one can never touch the real data home.
+_TEST_HOME = tempfile.mkdtemp(prefix="videotag-tests-")
+os.environ["VIDEOTAG_HOME"] = _TEST_HOME
+atexit.register(shutil.rmtree, _TEST_HOME, ignore_errors=True)
+
+import keyring  # noqa: E402
+import pytest  # noqa: E402
+from keyring.backend import KeyringBackend  # noqa: E402
+from keyring.errors import PasswordDeleteError  # noqa: E402
+
+from videotag import accounts, config  # noqa: E402
+from videotag.credentials import ENV_NAMES  # noqa: E402
 
 
 class MemoryKeyring(KeyringBackend):
