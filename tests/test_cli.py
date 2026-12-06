@@ -5,13 +5,15 @@ from contextlib import nullcontext
 from datetime import datetime
 
 import pytest
-from test_pipeline import RecordingClient, prepare
+from test_pipeline import VIDEO, RecordingClient, prepare
 
 from videotag import admin, cli, settings
 from videotag.accounts import Identity, Layout, claim_data
+from videotag.albums import ALBUM_NAME
 from videotag.config import DEFAULT_MAX_WRITES, NO_LIMIT
 from videotag.credentials import CredentialError, Credentials, load_credentials, store_credentials
 from videotag.dashboard import Sources, run_status
+from videotag.library import Library
 from videotag.live import LIVE_NAME
 from videotag.live import read as read_live
 from videotag.sampling import PRESETS
@@ -71,6 +73,28 @@ def test_the_whole_log_of_a_run_is_understood_by_the_run_log_reader(main_without
     assert (run["mode"], run["total"], run["done"], run["errors"]) == ("apply", 1, 1, 0)
     assert run["current"] == "1 clip.mp4" and run["planned_tags"] == 1
     assert run["written"] == {"tags": 1, "faces": 1, "descriptions": 1, "albums": 0}  # a confident match goes into no album
+
+
+def test_the_log_of_a_run_that_moves_videos_into_and_out_of_the_album_is_understood_too(main_without_the_data_home,
+                                                                                         monkeypatch, tmp_path):
+    """Suggestions put videos 1 and 2 into the album; video 3, tagged by the user now, leaves it. Every kind of line of
+    the apply phase is written, and none of them may count as a video."""
+    client = RecordingClient()
+    client.albums_created, client.album_adds = [ALBUM_NAME], [(900, [3])]
+    prepare(monkeypatch, can_auto=False)
+    videos = [{**VIDEO, "id": n, "filename": f"clip{n}.mp4"} for n in (1, 2)]
+    tagged_by_the_user = {"tag": [{"id": 50, "name": "Alice"}], "description": ""}
+    videos.append({**VIDEO, "id": 3, "filename": "clip3.mp4", "additional": tagged_by_the_user})
+    monkeypatch.setattr("videotag.pipeline.load_library", lambda client: Library([], videos))
+    monkeypatch.setattr(cli, "load_credentials", lambda: (object(), "test"))
+    monkeypatch.setattr(cli, "PhotosClient", lambda credentials: nullcontext(client))
+    monkeypatch.setattr(cli, "FaceEngine", lambda: None)
+    monkeypatch.setattr(cli.State, "load", classmethod(lambda cls: State(tmp_path / "state.json", review_album=900)))
+    assert cli.main(["run", "--apply", "--no-describe"]) == 0
+    assert client.album_removes == [(900, [3])]
+    run = the_dashboard_view_of(main_without_the_data_home, tmp_path)["run"]
+    assert (run["total"], run["done"], run["errors"], run["current"]) == (3, 3, 0, "3 clip3.mp4")
+    assert run["written"]["albums"] == 3
 
 
 def test_a_run_that_cannot_log_in_still_leaves_a_marker_and_the_reason(main_without_the_data_home, monkeypatch, tmp_path, capsys):

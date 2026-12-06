@@ -18,7 +18,9 @@ _STARTED = re.compile(r"^run started: (dry run|apply|undo)$")
 _LIBRARY = re.compile(r"^library: \d+ photos, (\d+) videos$")
 _SLICE = re.compile(r"^slice: (\d+) of (\d+) videos$")
 _REFERENCES = re.compile(r"^references: (\d+) of (\d+) photos$")
-_VIDEO = re.compile(r"^(\d+ .*?)( frames=\d+ faces=\d+ \|.*|: .*)$")
+# A video line, by level: an analysed video is `<id> <file> frames=N faces=N | ...`, one that could not be analysed is the
+# error `<id> <file>: <reason>`. Other lines can start with a number and hold ": " (the album is "videotag: to check").
+_VIDEO = {"INFO": re.compile(r"^(\d+ .*?) frames=\d+ faces=\d+ \|.*$"), "ERROR": re.compile(r"^(\d+ .*?): .*$")}
 _PLANNED = re.compile(r"^(\d+) tag change\(s\) planned")
 _REMOVED = re.compile(r"^removed (\d+) tag\(s\), (\d+) face link\(s\), (\d+) description block\(s\) "
                       r"and (\d+) album\(s\) this tool had created$")
@@ -139,7 +141,7 @@ def last_run(lines: list[LogLine], now: datetime) -> RunLog | None:
     references, references_first, references_last, slice_of = None, None, None, None
     for line in run[1:]:
         library = _LIBRARY.match(line.text)
-        video = _VIDEO.match(line.text)
+        video = _VIDEO[line.level].match(line.text) if line.level in _VIDEO else None
         progress, picked, removed = _REFERENCES.match(line.text), _SLICE.match(line.text), _REMOVED.match(line.text)
         if progress:
             references, references_last = (int(progress[1]), int(progress[2])), line.time
@@ -148,7 +150,7 @@ def last_run(lines: list[LogLine], now: datetime) -> RunLog | None:
             total, slice_of = int(picked[1]), int(picked[2])
         elif library:
             total, library_time = (total if slice_of is not None else int(library[1])), line.time
-        elif video and line.level in ("INFO", "ERROR"):
+        elif video:
             done, current, last_video_time = done + 1, video[1], line.time
         elif _PLANNED.match(line.text):
             planned_tags = int(_PLANNED.match(line.text)[1])
