@@ -214,6 +214,15 @@ def test_an_applied_run_writes_the_bilingual_description_block(tmp_path, monkeyp
     assert State.load(tmp_path / "state.json").descriptions == {1: block}
 
 
+def test_a_run_without_any_named_person_still_writes_the_descriptions_of_videos_with_faces(tmp_path, monkeypatch):
+    prepare(monkeypatch)
+    monkeypatch.setattr(pipeline, "person_models", lambda sets, threshold: [])
+    client, state = RecordingClient(), State(tmp_path / "state.json")
+    rows = run(client, state, apply=True)
+    assert rows[0]["faces"] == 3 and rows[0]["matches"] == []
+    assert client.added == [] and client.faces == {} and "EN: A cat." in client.descriptions[1]
+
+
 def test_a_video_without_a_usable_description_is_simply_left_without_one(tmp_path, monkeypatch):
     prepare(monkeypatch, description=None)
     client, state = RecordingClient(), State(tmp_path / "state.json")

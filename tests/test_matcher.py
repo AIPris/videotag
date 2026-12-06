@@ -132,3 +132,9 @@ def test_the_sighting_carries_the_box_so_the_crop_can_be_cut():
     box = (0.5, 0.2, 0.7, 0.4)
     (sighting,) = hit_sightings([seen(ALICE_FACE, box=box)], [alice()], 0)
     assert sighting.box == box and sighting.frame_index == 0
+
+
+def test_without_any_person_a_face_is_claimed_by_nobody_and_a_video_matches_nobody():
+    """An account where nobody is named yet (or no reference photo could be read) still has faces in its videos."""
+    assert claim(ALICE_FACE, []) == (None, [])
+    assert match_video([seen(ALICE_FACE), seen(ALICE_FACE, STRANGER_FACE)], []) == []

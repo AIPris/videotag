@@ -198,3 +198,11 @@ def test_old_crops_without_provenance_are_rebuilt(evidence, tmp_path):
     folder.mkdir(parents=True)
     (folder / "7-1.jpg").write_bytes(b"legacy crop")
     assert evidence.missing(VIDEO, alice_in_frames(0, 1, 2)) is True
+
+
+def test_without_any_person_nothing_is_missing_and_nothing_is_kept(frames, tmp_path):
+    nobody = Evidence([], min_frames=2, folder=tmp_path / "evidence")
+    faces = alice_in_frames(0, 1, 2, 3, 4, 5)
+    assert nobody.missing(VIDEO, faces) is False
+    nobody.keep(VIDEO, frames, faces)
+    assert crops(tmp_path / "evidence", 12) == {}

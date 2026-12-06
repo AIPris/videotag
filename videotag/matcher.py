@@ -64,7 +64,9 @@ def best_sighting(frame_faces: list[list], model: PersonModel) -> Sighting | Non
 
 def claim(embedding: np.ndarray, models: list[PersonModel]) -> tuple[int | None, list[float]]:
     """Which person a face counts for: the one it resembles most, if that reaches their threshold (else None).
-    Also the similarity to every person, in the order of `models`."""
+    Also the similarity to every person, in the order of `models`. Without any person nobody can claim it."""
+    if not models:
+        return None, []
     similarities = [face_similarity(embedding, model.references) for model in models]
     winner = int(np.argmax(similarities))
     return (winner if similarities[winner] >= models[winner].threshold else None), similarities
