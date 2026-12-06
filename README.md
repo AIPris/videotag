@@ -132,7 +132,7 @@ Read the [architecture guide](docs/architecture.md) for the modules, data flow, 
 - **Local AI processing.** Faces, frames, and descriptions are processed on your PC. No cloud AI service or telemetry. Setup downloads Python packages and model files; library traffic goes to your NAS.
 - **Preview before writing.** Nothing is written to Photos without `--apply`. Use `--max-writes` to keep the first batch small.
 - **Your edits take priority.** Remove a match, confirm a suggestion, or edit a generated description in Photos. videotag remembers your choices.
-- **Undo the tool's changes.** `videotag undo`, or **Undo** in the dashboard, removes the tags, links, description blocks, and albums it tracks, while preserving your own content and edited descriptions. See [maintenance](docs/howto.md#maintenance).
+- **Undo the tool's changes.** `videotag undo`, or **Undo** in the dashboard, removes the tags, links, description blocks, and albums it tracks, while preserving your own content and edited descriptions. Albums named after people, which versions before the single `videotag: to check` album made, are not tracked: delete those yourself. See [maintenance](docs/howto.md#maintenance).
 - **Protected credentials.** OS credential storage, HTTPS, and certificate verification. Cached photos and face embeddings stay in the local data folder and should be protected like the original media.
 
 [Security and data storage](docs/security.md) · [Correcting results](docs/howto.md#correcting-results)

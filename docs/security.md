@@ -40,6 +40,9 @@ Everything lives in one data folder (`%LOCALAPPDATA%\videotag`, or `VIDEOTAG_HOM
 | Folder | Contents | Sensitivity |
 |---|---|---|
 | `state/state.json` | The tags, face links, descriptions and albums the tool created, and your rejections and confirmations | Low (ids and names) |
+| `state/state.json.bak` | `state.json` as it was before its last change, read when `state.json` is damaged | Low, like `state.json` |
+| `state/account.json` | The NAS address and account name the data in this folder belongs to (never the password) | Low |
+| `state/run.lock` | Present while a run or an undo is going, with the time it started | None |
 | `state/faces/` | Face embeddings and positions found in each video | **Biometric data**: treat like the photos themselves. Safe to delete, it is rebuilt |
 | `state/reffaces/` | Face embeddings found in the photos of the people you named | **Biometric data**, like `state/faces/`. Safe to delete, it is rebuilt (the next run is slow again) |
 | `state/evidence/` | The best few face crops of each match, as pictures (`<video>/<person>-<n>.jpg`), so the dashboard can show why a video matched | **Pictures of faces** cut out of your videos. They never leave this PC and are never uploaded to Photos; a video without a match keeps none. Safe to delete |
@@ -48,6 +51,7 @@ Everything lives in one data folder (`%LOCALAPPDATA%\videotag`, or `VIDEOTAG_HOM
 | `models/` | Face detection and recognition models | None |
 | `logs/`, `reports/` | What each run did: file names, scores, descriptions. `reports/current-run.jsonl` holds the rows of the run in progress and is removed when its report is saved; `reports/accuracy.json` holds the accuracy figures of the latest run | Describes your videos |
 | `settings.json` | The preset and whether videos are described: nothing else, by design | None |
+| `accounts/<account>-<id>/` | The `state`, `cache`, `reports` and `logs` of another account, set aside when you switched accounts, so switching back restores them | Everything above for that account, **biometric data and personal photos** included. Delete the folder once you no longer need that account's data |
 
 Videos themselves are downloaded to a temporary folder, processed and deleted again within the same step.
 
@@ -65,7 +69,7 @@ Videos themselves are downloaded to a temporary folder, processed and deleted ag
 
 - **Loopback only.** It listens on `127.0.0.1`, never on a network address, and there is no option to change that.
 - **Other websites cannot read it.** A request whose `Host` header is not `127.0.0.1:<port>` or `localhost:<port>` is refused (this stops DNS rebinding), responses carry no CORS headers, and the page is sent with `Cross-Origin-Resource-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` and a Content-Security-Policy of `default-src 'self'` with `frame-ancestors 'none'` (no inline script, no external resources, no framing).
-- **Other websites cannot start a run.** Every POST needs a random per-session token that only the served page contains, plus a matching `Origin` when the browser sends one. Starting an apply run or undoing the tool's changes requires confirmation in the dashboard. Undo takes the same run lock, so it cannot overlap another run.
+- **Other websites cannot start a run.** Every POST needs a random per-session token that only the served page contains, plus a matching `Origin` when the browser sends one. Starting an apply run or undoing the tool's changes requires confirmation in the dashboard. Undo (`POST /api/undo`) starts `videotag undo`, which removes every tag, face link, description block and album the tool has on record, so it is guarded exactly like a run: the token, the `Origin` check, the confirmation, and the same run lock, so it cannot overlap another run.
 - **Face crops are served by number only.** `/evidence/<video>/<person>-<n>.jpg` is the only path that reads a picture, it must match that exact pattern (digits, one dash, `.jpg`), and the file is looked up in the evidence folder only, so no path can reach anything else in the data folder.
 - **No injection from your data.** File names, descriptions and log lines (descriptions come from a model and can be edited in Photos) are put into the page as text, never as HTML.
 - **The account form handles a password.** The password you type travels once, in the body of a request to `127.0.0.1` (HTTP on the loopback interface, so it never leaves the PC), is checked against the NAS over HTTPS, and is then stored in the Windows Credential Manager exactly as `videotag credentials set` does. The server never writes it to a log, a file or an error message and never sends it back (the account view shows only the address and the account name). The field is `type="password"` with `autocomplete="new-password"` so the browser does not offer to save it, and it is emptied after every attempt and when the dialog closes. Only `https://` addresses are accepted, and certificates are always verified. The form is disabled while the login comes from environment variables, because those would override the stored one.
