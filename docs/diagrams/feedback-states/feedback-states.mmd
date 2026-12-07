@@ -1,16 +1,31 @@
-%% src: videotag/tagging.py videotag/facelinks.py videotag/matcher.py
-stateDiagram-v2
-  [*] --> Unmatched
-  Unmatched --> Suggested : few frames match, tag Name?
-  Unmatched --> Confident : enough frames match
-  Suggested --> Confident : stronger match later
-  Suggested --> Confirmed : user adds tag Name
-  Confident --> Rejected : user removes the tag
-  Confident --> Rejected : user removes the person in People
-  Suggested --> Rejected : user removes tag Name?
-  Confident --> [*]
-  Confirmed --> [*]
-  Rejected --> [*]
-  note right of Confident : tag Name, People-page link, album entry
-  note right of Rejected : never added again, tool takes its own tag back
-  note right of Confirmed : the user's own tag is never touched
+%% Feedback from edits in Photos
+%% src: videotag/tagging.py videotag/facelinks.py videotag/descriptions.py videotag/albums.py videotag/state.py
+%% Same content as the editable .drawio; its fixed layout is used for the PNG.
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI, Arial, sans-serif","fontSize":"16px","lineColor":"#596779"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":60,"htmlLabels":true}}}%%
+flowchart TD
+  SUGGESTIONS["Suggestions<br/>Name? + the shared “videotag: to check” album<br/>Leaves the album when the last suggestion is gone"]:::blue
+  CONFIDENT["Confident / confirmed people<br/>Name + an eligible People-page link<br/>An automatic match is not a user confirmation"]:::green
+  ADD["User-owned Name tag is present<br/>Confirm a suggestion by adding Name"]:::blue
+  CONFIRM["Confirmed<br/>Keep your Name tag; remove the tool’s Name?<br/>A user-owned Name clears a prior tag rejection"]:::green
+  REMOVE["Tool output is missing<br/>A tool tag is gone and the pair is not confirmed,<br/>or a tool-created People link is gone"]:::blue
+  REJECT["Person / video pair is rejected<br/>Suppress new tool tags and People links<br/>Remove remaining tool-owned tags"]:::amber
+  DELETE_TEXT["Tool description block is deleted<br/>The recorded [vt] block is no longer there"]:::blue
+  REJECT_TEXT["Description is rejected<br/>Remember the deletion<br/>Do not restore the tool’s block"]:::amber
+  EDIT_TEXT["Tool description block is edited<br/>The marked block is still present"]:::blue
+  OWN_TEXT["You own the edited text<br/>Preserve it on later runs and during undo"]:::green
+  ADD --> CONFIRM
+  REMOVE --> REJECT
+  DELETE_TEXT --> REJECT_TEXT
+  EDIT_TEXT --> OWN_TEXT
+  classDef blue fill:#EAF2FF,stroke:#5479A8,color:#263549,stroke-width:1.5px
+  classDef green fill:#EAF5EF,stroke:#4C8262,color:#263549,stroke-width:1.5px
+  classDef amber fill:#FFF5DE,stroke:#B28531,color:#263549,stroke-width:1.5px
+  classDef gray fill:#F4F6F8,stroke:#94A1B0,color:#263549,stroke-width:1.5px
+  subgraph NOTES["Reading notes and legend"]
+    note_edits_heading["Your edit in Photos"]:::gray
+    note_effects_heading["What the next run remembers and plans"]:::gray
+    note_records_note["Confirmed / rejected are separate records: deleting a tool-created<br/>face link also rejects an already-confirmed pair.<br/>Dry runs preview the reaction; --apply persists feedback and<br/>performs cleanup. User-owned tags are never removed."]:::gray
+    note_legend_0["Input / context"]:::blue
+    note_legend_1["Preserve user ownership"]:::green
+    note_legend_2["Remember rejection"]:::amber
+  end

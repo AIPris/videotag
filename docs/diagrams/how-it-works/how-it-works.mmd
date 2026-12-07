@@ -1,35 +1,29 @@
-%% src: README.md
-%% legend: pc=Done on your own PC, nothing leaves your network; photos=Lives in Synology Photos; you=You
+%% How videotag works
+%% src: videotag/references.py videotag/matcher.py videotag/analysis.py videotag/tagging.py videotag/facelinks.py videotag/descriptions.py videotag/albums.py
+%% Same content as the editable .drawio; its fixed layout is used for the PNG.
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI, Arial, sans-serif","fontSize":"16px","lineColor":"#596779"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":60,"htmlLabels":true}}}%%
 flowchart TD
-  subgraph lib [1. What you already have]
-    LIB[(Your Photos library:<br/>photos, videos,<br/>named people)]:::photos
+  LIB["1 · Your Synology Photos library<br/>Photos with named people + videos to analyse"]:::green
+  subgraph PC["2 · Analysis stays on your PC"]
+    PEOPLE["Recognise people<br/>Learn from named photo faces<br/>Compare faces in sampled video frames"]:::blue
+    DESCRIBE["Describe the video<br/>Read up to six sampled moments<br/>English + German · optional GPU model"]:::blue
   end
-
-  subgraph pc [2. videotag works on your PC, on its own]
-    L[Learns what each<br/>person looks like]:::pc
-    W[Watches each video<br/>and picks a few moments]:::pc
-    F[Spots who<br/>is in the video]:::pc
-    D[Describes what happens:<br/>topics, objects, places]:::pc
+  TAGS["3 · People results in Photos<br/>Name: tag + People-page link<br/>Name?: suggestion in “videotag: to check”<br/>Written only with --apply"]:::green
+  TEXT["3 · Searchable text in Photos<br/>Summary, topics and objects in EN + DE<br/>A visible place when supported by evidence<br/>Written only with --apply"]:::green
+  REVIEW["4 · Review in Photos<br/>Confirm with Name; remove incorrect tool tags / links<br/>The next run remembers your corrections"]:::amber
+  LIB --> PEOPLE
+  LIB --> DESCRIBE
+  PEOPLE --> TAGS
+  DESCRIBE --> TEXT
+  TAGS --> REVIEW
+  TEXT --> REVIEW
+  classDef blue fill:#EAF2FF,stroke:#5479A8,color:#263549,stroke-width:1.5px
+  classDef green fill:#EAF5EF,stroke:#4C8262,color:#263549,stroke-width:1.5px
+  classDef amber fill:#FFF5DE,stroke:#B28531,color:#263549,stroke-width:1.5px
+  classDef gray fill:#F4F6F8,stroke:#94A1B0,color:#263549,stroke-width:1.5px
+  subgraph NOTES["Reading notes and legend"]
+    note_legend_0["Local analysis"]:::blue
+    note_legend_1["Synology Photos"]:::green
+    note_legend_2["Your review"]:::amber
+    note_legend_lines["The review album contains suggestions, not every confident match.<br/>User-owned tags and text are preserved."]:::gray
   end
-
-  subgraph out [3. Written back into Synology Photos]
-    T[Name tag, person's<br/>page and album]:::photos
-    DE[Short description in<br/>English and German]:::photos
-  end
-
-  subgraph me [4. You]
-    U1([Search and browse<br/>in Photos as usual]):::you
-    U2([Fix anything wrong there.<br/>The tool learns from it<br/>and never undoes<br/>your fixes]):::you
-    U1 --> U2
-  end
-
-  classDef pc fill:#dae8fc,stroke:#6c8ebf
-  classDef photos fill:#d5e8d4,stroke:#82b366
-  classDef you fill:#fff2cc,stroke:#d6b656
-
-  L --> F
-  W --> F
-  W --> D
-  lib ==> pc
-  pc ==> out
-  out ==> me

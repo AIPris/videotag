@@ -208,8 +208,6 @@ Any of them can come back; none was asked for.
 - Not measured yet, because it needs a long run: a full pass with the download-while-describing pipeline, the saved reference
   faces and a preset together (the estimate was about 4.6 hours, model-bound, for Thorough).
 - The saved reference photos (`cache/photos`, 4.6 GB) are still kept in full; only their faces needed keeping.
-- The diagrams in `docs/diagrams` still show the old flow; the text in `docs/architecture.md` is current.
-- A first run after updating re-downloads each video that matches someone once, to cut its crops. A cached video is never
-  downloaded for this otherwise.
+- A cached video can be downloaded again when its matching evidence crops are missing or outdated.
 - **How it was built (the order I suggested, and it held):** the saved-result key and the settings file first, then presets,
   slices, the counter with saved faces, the live view, the dashboard, twins and the trust tools.

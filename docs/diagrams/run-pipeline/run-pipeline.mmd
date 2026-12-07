@@ -1,19 +1,34 @@
-%% src: videotag/pipeline.py videotag/tagging.py videotag/facelinks.py videotag/descriptions.py videotag/albums.py videotag/references.py videotag/calibration.py videotag/library.py
-%% legend: blue=read-only steps; green=writes to Photos (only with --apply)
+%% One run
+%% src: videotag/cli.py videotag/pipeline.py videotag/analysis.py videotag/tagging.py videotag/facelinks.py videotag/descriptions.py videotag/albums.py
+%% Same content as the editable .drawio; its fixed layout is used for the PNG.
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI, Arial, sans-serif","fontSize":"16px","lineColor":"#596779"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":60,"htmlLabels":true}}}%%
 flowchart TD
-  A([videotag run]) --> B[load_library]
-  B --> C[build_references<br/>from named people]
-  C --> D[person_models<br/>per-person thresholds]
-  D --> E[sync_feedback<br/>tags, faces, descriptions]
-  E --> F[_analyse every video<br/>faces and description]
-  F --> G[match_video]
-  G --> H[plan_tag_changes]
-  H --> I[plan_face_changes]
-  I --> J[plan_description_changes]
-  J --> K[plan_album_changes]
-  K --> L{--apply?}
-  L -->|no| M([dry run: log only])
-  L -->|yes| N[execute tags, faces,<br/>descriptions, albums]
-  N --> O([save state and report])
-  class B,C,D,E,F,G,H,I,J,K blue
-  class N green
+  START["videotag run<br/>Lock → load_credentials → claim_data → NAS login"]:::blue
+  PREP["Read library and build person models<br/>load_library → build_references → person_models<br/>Reuse photo faces; calibrate thresholds; save accuracy.json"]:::blue
+  FEEDBACK["Select videos and read user feedback<br/>Dry-run slice, or the whole library<br/>sync_feedback → sync_face_feedback → sync_description_feedback"]:::blue
+  ANALYSE["Analyse, match and stream results<br/>analyse_videos → match_video (for each video)<br/>Append current-run.jsonl; log progress"]:::blue
+  PLAN["Plan four kinds of changes<br/>plan_tag_changes → plan_face_changes<br/>plan_description_changes → plan_album_changes<br/>Log the plan; Photos is still unchanged"]:::blue
+  APPLY{"--apply?"}:::amber
+  DRY["Dry run<br/>Preview the plan<br/>No Photos writes; State is not saved<br/>Local caches and reports may change"]:::blue
+  WRITE["Execute and record writes<br/>Tags → faces → verify_links → descriptions<br/>Replan and sync album from successful tag writes<br/>Save state; --max-writes applies per kind"]:::green
+  REPORT["Finish the run · both modes<br/>Write run-*.json; remove the live report"]:::blue
+  START --> PREP
+  PREP --> FEEDBACK
+  FEEDBACK --> ANALYSE
+  ANALYSE --> PLAN
+  PLAN --> APPLY
+  APPLY -->|"no"| DRY
+  APPLY -->|"yes"| WRITE
+  DRY --> REPORT
+  WRITE --> REPORT
+  classDef blue fill:#EAF2FF,stroke:#5479A8,color:#263549,stroke-width:1.5px
+  classDef green fill:#EAF5EF,stroke:#4C8262,color:#263549,stroke-width:1.5px
+  classDef amber fill:#FFF5DE,stroke:#B28531,color:#263549,stroke-width:1.5px
+  classDef gray fill:#F4F6F8,stroke:#94A1B0,color:#263549,stroke-width:1.5px
+  subgraph NOTES["Reading notes and legend"]
+    note_slice_note["--limit / --new-only / --album<br/>are for dry runs only.<br/>Apply covers the whole library."]:::gray
+    note_cache_note["References and video analysis<br/>reuse valid local caches.<br/>Fetch / frame-cut failures<br/>become error rows."]:::gray
+    note_legend_0["No Photos writes"]:::blue
+    note_legend_1["Writes to Photos"]:::green
+    note_legend_2["Apply decision"]:::amber
+  end

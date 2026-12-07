@@ -124,7 +124,7 @@ If you do not like what happened, `videotag undo` (or **Undo** in the dashboard)
 
 You correct everything **in Photos**. The tool reads your edits on the next run and treats them as input.
 
-![Feedback states](diagrams/feedback-states/feedback-states.png)
+![Feedback from edits in Photos](diagrams/feedback-states/feedback-states.png)
 
 | You want to | Do this in Photos | What the tool does |
 |---|---|---|

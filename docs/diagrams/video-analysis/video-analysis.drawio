@@ -1,106 +1,115 @@
-<mxfile host="app.diagrams.net" agent="code-to-diagram">
-  <diagram id="c2d-28763c63e38f" name="Page-1">
-    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="520" pageHeight="1310" math="0" shadow="0">
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="Codex" version="29.0.0">
+  <diagram id="video-analysis" name="Video analysis">
+    <mxGraphModel dx="1180" dy="1560" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1180" pageHeight="1560" background="#FFFFFF" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="A" value="one video" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="96.71" y="40" width="110" height="44" as="geometry" />
+        <mxCell id="title" value="Video analysis" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=26;fontColor=#263549;fontStyle=1;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="35" as="geometry" />
         </mxCell>
-        <mxCell id="B" value="faces cached?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="109.40" y="154" width="171.05" height="72" as="geometry" />
+        <mxCell id="subtitle" value="The helper prepares the next videos while the calling thread describes the current one." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="65" width="1100" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="C" value="description cached?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="40" y="296" width="236.15" height="72" as="geometry" />
+        <mxCell id="VIDEOS" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;analyse_videos · library order&lt;/b&gt;&lt;br&gt;Identify twins by filename + size + time; preserve each id’s valid cached results&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1080" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="D" value="video_frames&lt;br&gt;download once, cut frames" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="183.55" y="438" width="205" height="58" as="geometry" />
+        <mxCell id="HELPER" value="Helper thread · NAS access, ffmpeg and FaceEngine" style="swimlane;html=1;horizontal=1;startSize=42;rounded=0;collapsible=0;fontFamily=Segoe UI;fontSize=17;fontStyle=1;fontColor=#263549;fillColor=#F4F6F8;swimlaneFillColor=#FFFFFF;strokeColor=#C8D1DC;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="270" width="1080" height="400" as="geometry" />
         </mxCell>
-        <mxCell id="E" value="use the caches" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="316.15" y="310" width="142" height="44" as="geometry" />
+        <mxCell id="CACHE" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Read independent caches&lt;/b&gt;&lt;br&gt;Faces + saved sampling rule&lt;br&gt;Description, if enabled&lt;br&gt;Check for missing evidence crops&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="HELPER">
+          <mxGeometry x="40" y="80" width="270" height="115" as="geometry" />
         </mxCell>
-        <mxCell id="F" value="faces missing?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="183.67" y="566" width="181.90" height="72" as="geometry" />
+        <mxCell id="MISSING" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Missing work?&lt;/b&gt;&lt;br&gt;Faces, text or crops&lt;/div&gt;" style="rhombus;perimeter=rhombusPerimeter;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="HELPER">
+          <mxGeometry x="380" y="80" width="240" height="115" as="geometry" />
         </mxCell>
-        <mxCell id="G" value="engine.faces&lt;br&gt;save facecache" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="159.00" y="708" width="128" height="58" as="geometry" />
+        <mxCell id="REUSE" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Reuse saved results&lt;/b&gt;&lt;br&gt;No download needed&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="HELPER">
+          <mxGeometry x="760" y="80" width="240" height="115" as="geometry" />
         </mxCell>
-        <mxCell id="H" value="description missing?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="180.57" y="836" width="247" height="72" as="geometry" />
+        <mxCell id="PREPARE" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Download once and sample frames&lt;/b&gt;&lt;br&gt;Detect / cache faces only if missing; keep local evidence&lt;br&gt;Keep up to six model frames only if a description is missing&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fillColor=#FFF5DE;strokeColor=#B28531;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="HELPER">
+          <mxGeometry x="380" y="265" width="600" height="95" as="geometry" />
         </mxCell>
-        <mxCell id="I" value="Describer&lt;br&gt;6 frames, save descache" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="138.47" y="978" width="191" height="58" as="geometry" />
+        <mxCell id="QUEUE" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Bounded hand-off&lt;/b&gt;&lt;br&gt;Up to 8 prepared videos ahead&lt;br&gt;Cached results + optional model frames&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="390" y="760" width="400" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="J" value="done" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="265.47" y="1106" width="110" height="44" as="geometry" />
+        <mxCell id="CALLER" value="Calling thread · the only thread that uses the description model" style="swimlane;html=1;horizontal=1;startSize=42;rounded=0;collapsible=0;fontFamily=Segoe UI;fontSize=17;fontStyle=1;fontColor=#263549;fillColor=#F4F6F8;swimlaneFillColor=#FFFFFF;strokeColor=#C8D1DC;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="940" width="1080" height="330" as="geometry" />
         </mxCell>
-        <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.5818;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.1667;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="A" target="B">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="FRAMES" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Model frames ready?&lt;/b&gt;&lt;/div&gt;" style="rhombus;perimeter=rhombusPerimeter;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="CALLER">
+          <mxGeometry x="40" y="90" width="260" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="e11" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.7268;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="B" target="C">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="DESCRIBE" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Describe and cache&lt;/b&gt;&lt;br&gt;Qwen3-VL · up to 6 frames&lt;br&gt;EN + DE; save descache&lt;br&gt;Model failure keeps the faces&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fillColor=#FFF5DE;strokeColor=#B28531;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="CALLER">
+          <mxGeometry x="400" y="70" width="270" height="140" as="geometry" />
         </mxCell>
-        <mxCell id="e12" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=1.0000;exitY=0.8333;exitDx=0;exitDy=0;entryX=1.0000;entryY=0.1379;entryDx=0;entryDy=0;" edge="1" parent="1" source="B" target="D">
-          <mxGeometry as="geometry" relative="1">
+        <mxCell id="OUT" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Return Outcome&lt;/b&gt;&lt;br&gt;Faces + optional description&lt;br&gt;Results stay in library order&lt;br&gt;Remove temporary model frames&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="CALLER">
+          <mxGeometry x="760" y="70" width="270" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="e1-VIDEOS-CACHE" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.162037;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="VIDEOS" target="CACHE">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="e2-CACHE-MISSING" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="CACHE" target="MISSING">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="e3-MISSING-REUSE" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="MISSING" target="REUSE">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <mxPoint x="0" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4-MISSING-PREPARE" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="MISSING" target="PREPARE">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <mxPoint x="25" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5-PREPARE-QUEUE" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.2833333;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="PREPARE" target="QUEUE">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="e6-REUSE-QUEUE" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="REUSE" target="QUEUE">
+          <mxGeometry relative="1" x="0" as="geometry">
             <Array as="points">
-              <mxPoint x="474.15" y="204.40" />
-              <mxPoint x="474.15" y="446" />
+              <mxPoint x="1080" y="407.5" />
+              <mxPoint x="1080" y="810" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e13" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=1.0000;exitY=0.5000;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.5000;entryDx=0;entryDy=0;" edge="1" parent="1" source="C" target="E">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="e14" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.7596;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.0726;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="C" target="D">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="e15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.4442;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="D" target="F">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="e16" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.0000;exitY=0.8333;exitDx=0;exitDy=0;entryX=0.5964;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="F" target="G">
-          <mxGeometry as="geometry" relative="1">
+        <mxCell id="e7-QUEUE-FRAMES" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="QUEUE" target="FRAMES">
+          <mxGeometry relative="1" x="0" as="geometry">
             <Array as="points">
-              <mxPoint x="159.67" y="616.40" />
-              <mxPoint x="159.67" y="673" />
-              <mxPoint x="235.34" y="673" />
+              <mxPoint x="590" y="900" />
+              <mxPoint x="210" y="900" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e17" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.8333;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.5297;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="F" target="H">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="e18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.5843;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.1667;entryDx=0;entryDy=0;" edge="1" parent="1" source="G" target="H">
-          <mxGeometry as="geometry" relative="1">
-            <Array as="points">
-              <mxPoint x="233.79" y="801" />
-              <mxPoint x="156.57" y="801" />
-              <mxPoint x="156.57" y="857.60" />
-            </Array>
+        <mxCell id="e8-FRAMES-DESCRIBE" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="FRAMES" target="DESCRIBE">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <mxPoint x="0" y="-16" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e19" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.0000;exitY=0.8333;exitDx=0;exitDy=0;entryX=0.6102;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="H" target="I">
-          <mxGeometry as="geometry" relative="1">
+        <mxCell id="e9-DESCRIBE-OUT" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="DESCRIBE" target="OUT">
+          <mxGeometry relative="1" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="e10-FRAMES-OUT" value="no: reuse / disabled" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="FRAMES" target="OUT">
+          <mxGeometry relative="1" x="0" as="geometry">
             <Array as="points">
-              <mxPoint x="156.57" y="886.40" />
-              <mxPoint x="156.57" y="943" />
-              <mxPoint x="255.02" y="943" />
+              <mxPoint x="210" y="1210" />
+              <mxPoint x="935" y="1210" />
             </Array>
+            <mxPoint x="0" y="-14" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e20" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.8333;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.8000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="H" target="J">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="sampling-note" value="Sampling: cached faces keep their rule. --reanalyse invalidates faces made under a different rule; valid descriptions stay cached." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1320" width="1080" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="e21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.8691;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.3545;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="I" target="J">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="twins-note" value="Twins: fill missing caches from the first id’s outcome; keep independent results and evidence.&lt;br&gt;Fetch / frame-cut errors skip that video. Evidence-only failures preserve cached results; model failures are retried next run." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1390" width="1080" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="legend" value="Legend" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1190" width="267.60" height="80" as="geometry" />
+        <mxCell id="legend-title" value="Legend" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fontStyle=1;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1490" width="90" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="legend-r0" value="cache lookups" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;whiteSpace=nowrap;overflow=hidden;fillColor=#dae8fc;strokeColor=#6c8ebf;rotatable=0;portConstraint=eastwest;" vertex="1" parent="legend">
-          <mxGeometry y="28" width="267.60" height="26" as="geometry" />
+        <mxCell id="legend-0" value="Cache / coordination" style="rounded=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;" vertex="1" parent="1">
+          <mxGeometry x="140" y="1490" width="250" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="legend-r1" value="slow work, done only on a cache miss" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;whiteSpace=nowrap;overflow=hidden;fillColor=#fff2cc;strokeColor=#d6b656;rotatable=0;portConstraint=eastwest;" vertex="1" parent="legend">
-          <mxGeometry y="54" width="267.60" height="26" as="geometry" />
+        <mxCell id="legend-1" value="Work only when needed" style="rounded=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fillColor=#FFF5DE;strokeColor=#B28531;" vertex="1" parent="1">
+          <mxGeometry x="414" y="1490" width="280" height="30" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

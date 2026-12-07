@@ -1,17 +1,38 @@
-%% src: videotag/pipeline.py videotag/facecache.py videotag/descache.py videotag/scanner.py
-%% legend: blue=cache lookups; yellow=slow work, done only on a cache miss
+%% Video analysis
+%% src: videotag/analysis.py videotag/facecache.py videotag/descache.py videotag/sampling.py videotag/scanner.py videotag/describe.py videotag/evidence.py
+%% Same content as the editable .drawio; its fixed layout is used for the PNG.
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI, Arial, sans-serif","fontSize":"16px","lineColor":"#596779"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":60,"htmlLabels":true}}}%%
 flowchart TD
-  A([one video]) --> B{faces cached?}
-  B -->|yes| C{description cached?}
-  B -->|no| D[video_frames<br/>download once, cut frames]
-  C -->|yes| E([use the caches])
-  C -->|no| D
-  D --> F{faces missing?}
-  F -->|yes| G[engine.faces<br/>save facecache]
-  F -->|no| H{description missing?}
-  G --> H
-  H -->|yes| I[Describer<br/>6 frames, save descache]
-  H -->|no| J([done])
-  I --> J
-  class B,C,F,H blue
-  class D,G,I yellow
+  VIDEOS["analyse_videos · library order<br/>Identify twins by filename + size + time; preserve each id’s valid cached results"]:::blue
+  subgraph HELPER["Helper thread · NAS access, ffmpeg and FaceEngine"]
+    CACHE["Read independent caches<br/>Faces + saved sampling rule<br/>Description, if enabled<br/>Check for missing evidence crops"]:::blue
+    MISSING{"Missing work?<br/>Faces, text or crops"}:::blue
+    REUSE["Reuse saved results<br/>No download needed"]:::blue
+    PREPARE["Download once and sample frames<br/>Detect / cache faces only if missing; keep local evidence<br/>Keep up to six model frames only if a description is missing"]:::amber
+  end
+  QUEUE["Bounded hand-off<br/>Up to 8 prepared videos ahead<br/>Cached results + optional model frames"]:::blue
+  subgraph CALLER["Calling thread · the only thread that uses the description model"]
+    FRAMES{"Model frames ready?"}:::blue
+    DESCRIBE["Describe and cache<br/>Qwen3-VL · up to 6 frames<br/>EN + DE; save descache<br/>Model failure keeps the faces"]:::amber
+    OUT["Return Outcome<br/>Faces + optional description<br/>Results stay in library order<br/>Remove temporary model frames"]:::blue
+  end
+  VIDEOS --> CACHE
+  CACHE --> MISSING
+  MISSING -->|"no"| REUSE
+  MISSING -->|"yes"| PREPARE
+  PREPARE --> QUEUE
+  REUSE --> QUEUE
+  QUEUE --> FRAMES
+  FRAMES -->|"yes"| DESCRIBE
+  DESCRIBE --> OUT
+  FRAMES -->|"no: reuse / disabled"| OUT
+  classDef blue fill:#EAF2FF,stroke:#5479A8,color:#263549,stroke-width:1.5px
+  classDef green fill:#EAF5EF,stroke:#4C8262,color:#263549,stroke-width:1.5px
+  classDef amber fill:#FFF5DE,stroke:#B28531,color:#263549,stroke-width:1.5px
+  classDef gray fill:#F4F6F8,stroke:#94A1B0,color:#263549,stroke-width:1.5px
+  subgraph NOTES["Reading notes and legend"]
+    note_sampling_note["Sampling: cached faces keep their rule. --reanalyse invalidates<br/>faces made under a different rule; valid descriptions stay cached."]:::gray
+    note_twins_note["Twins: fill missing caches from the first id’s outcome; keep<br/>independent results and evidence.<br/>Fetch / frame-cut errors skip that video. Evidence-only failures<br/>preserve cached results; model failures are retried next run."]:::gray
+    note_legend_0["Cache / coordination"]:::blue
+    note_legend_1["Work only when needed"]:::amber
+  end

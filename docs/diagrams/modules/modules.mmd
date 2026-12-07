@@ -1,47 +1,32 @@
-﻿%% src: videotag/
-%% legend: blue=entry and orchestration; green=what to write (plan and execute); yellow=talks to the outside; gray=files on disk
+%% Module map
+%% src: videotag/
+%% Same content as the editable .drawio; its fixed layout is used for the PNG.
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI, Arial, sans-serif","fontSize":"16px","lineColor":"#596779"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":60,"htmlLabels":true}}}%%
 flowchart TD
-  subgraph ENTRY [Entry]
-    CLI[cli.py]
-    ADMIN[admin.py]
-  end
-  PIPE[pipeline.py]
-  subgraph FEATURES [Features: plan and execute]
-    TAGS[tagging.py]
-    LINKS[facelinks.py]
-    DESCRIPTIONS[descriptions.py]
-    ALBUMS[albums.py]
-  end
-  subgraph WHO [Who is in a video]
-    REFS[references.py]
-    CALIB[calibration.py]
-    MATCH[matcher.py]
-    ASSIGN[assignment.py]
-  end
-  subgraph ADAPTERS [Outside world]
-    SYNO[synology.py]
-    FACES[faces.py]
-    DESCRIBE[describe.py]
-    SCANNER[scanner.py]
-  end
-  subgraph DISK [Files on disk]
-    STATE[state.py]
-    CACHES[facecache.py]
-    CRED[credentials.py]
-    CONF[config.py]
-  end
-  CLI --> PIPE
-  CLI --> ADMIN
-  PIPE --> FEATURES
+  ADMIN["admin.py<br/>Credentials and doctor commands"]:::blue
+  CLI["cli.py · __main__.py<br/>Command dispatch<br/>Run lock and account guard"]:::blue
+  GUI["gui.py · gui_assets/<br/>Optional local dashboard<br/>launcher.py starts CLI processes"]:::blue
+  PIPE["pipeline.py<br/>One run: read → analyse → plan → apply<br/>library.py · slices.py"]:::blue
+  WHO["Recognition<br/>references.py · assignment.py<br/>calibration.py · matcher.py<br/>Reference faces, thresholds and hits"]:::green
+  FEATURES["Plan and execute<br/>tagging.py · facelinks.py<br/>descriptions.py · albums.py<br/>Feedback, pure plans and NAS writes"]:::green
+  ANALYSIS["analysis.py<br/>Cache reuse, twins and prefetch<br/>CPU preparation + GPU descriptions<br/>sampling.py · evidence.py"]:::blue
+  IO["External adapters<br/>synology.py: Photos API<br/>faces.py: OpenCV<br/>scanner.py · frames.py: ffmpeg<br/>describe.py: vision-language model"]:::gray
+  FILES["Storage and configuration<br/>state.py · lock.py · config.py<br/>facecache.py · descache.py · refcache.py<br/>credentials.py · accounts.py<br/>settings.py"]:::gray
+  REPORTS["Reports and diagnostics<br/>live.py · runlog.py · dashboard.py<br/>accuracy.py · spotcheck.py · estimates.py<br/>Progress, results and quality checks"]:::gray
+  CLI -->|"dispatch"| ADMIN
+  GUI --> CLI
+  CLI -->|"run"| PIPE
   PIPE --> WHO
-  PIPE --> ADAPTERS
-  PIPE --> DISK
-  FEATURES --> ADAPTERS
-  FEATURES --> DISK
-  WHO --> ADAPTERS
-  ADMIN --> CRED
-  ADMIN --> STATE
-  class CLI,ADMIN,PIPE blue
-  class TAGS,LINKS,DESCRIPTIONS,ALBUMS,REFS,CALIB,MATCH,ASSIGN green
-  class SYNO,FACES,DESCRIBE,SCANNER yellow
-  class STATE,CACHES,CRED,CONF gray
+  PIPE --> FEATURES
+  PIPE --> ANALYSIS
+  classDef blue fill:#EAF2FF,stroke:#5479A8,color:#263549,stroke-width:1.5px
+  classDef green fill:#EAF5EF,stroke:#4C8262,color:#263549,stroke-width:1.5px
+  classDef amber fill:#FFF5DE,stroke:#B28531,color:#263549,stroke-width:1.5px
+  classDef gray fill:#F4F6F8,stroke:#94A1B0,color:#263549,stroke-width:1.5px
+  subgraph NOTES["Reading notes and legend"]
+    note_support_title["Shared support · used across the run and dashboard"]:::gray
+    note_legend_0["Entry / orchestration"]:::blue
+    note_legend_1["Recognition / outputs"]:::green
+    note_legend_2["Shared support"]:::gray
+    note_legend_lines["Arrows show selected calls. dashboard.py reads local data; gui.py<br/>also handles settings, account setup and album lookup."]:::gray
+  end

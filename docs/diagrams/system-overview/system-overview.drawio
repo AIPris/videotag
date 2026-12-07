@@ -1,85 +1,97 @@
-<mxfile host="app.diagrams.net" agent="code-to-diagram">
-  <diagram id="c2d-a06dab71430a" name="Page-1">
-    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1615" pageHeight="794" math="0" shadow="0">
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="Codex" version="29.0.0">
+  <diagram id="system-overview" name="System overview">
+    <mxGraphModel dx="1180" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1180" pageHeight="920" background="#FFFFFF" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="PC" value="This PC" style="swimlane;fontStyle=1;startSize=30;html=1;whiteSpace=wrap;container=1;collapsible=0;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="40" y="40" width="821" height="568" as="geometry" />
+        <mxCell id="title" value="System overview" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=26;fontColor=#263549;fontStyle=1;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="35" as="geometry" />
         </mxCell>
-        <mxCell id="NAS" value="Synology NAS" style="swimlane;fontStyle=1;startSize=30;html=1;whiteSpace=wrap;container=1;collapsible=0;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="1037" y="246" width="538" height="156" as="geometry" />
+        <mxCell id="subtitle" value="Local analysis on your PC; library access through the Synology Photos API." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="65" width="1100" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="TASK" value="Task Scheduler&lt;br&gt;daily" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="PC">
-          <mxGeometry x="24" y="180" width="142" height="56" as="geometry" />
+        <mxCell id="PC" value="This PC" style="swimlane;html=1;horizontal=1;startSize=42;rounded=0;collapsible=0;fontFamily=Segoe UI;fontSize=17;fontStyle=1;fontColor=#263549;fillColor=#F4F6F8;swimlaneFillColor=#FFFFFF;strokeColor=#C8D1DC;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="720" height="650" as="geometry" />
         </mxCell>
-        <mxCell id="CLI" value="videotag run" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="PC">
-          <mxGeometry x="342" y="190" width="114" height="76" as="geometry" />
+        <mxCell id="NAS" value="Synology NAS" style="swimlane;html=1;horizontal=1;startSize=42;rounded=0;collapsible=0;fontFamily=Segoe UI;fontSize=17;fontStyle=1;fontColor=#263549;fillColor=#F4F6F8;swimlaneFillColor=#FFFFFF;strokeColor=#C8D1DC;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="840" y="280" width="300" height="440" as="geometry" />
         </mxCell>
-        <mxCell id="FF" value="ffmpeg&lt;br&gt;cuts frames" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="PC">
-          <mxGeometry x="659.50" y="172" width="110" height="58" as="geometry" />
+        <mxCell id="START" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Start a run&lt;/b&gt;&lt;br&gt;Terminal or Task Scheduler&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="PC">
+          <mxGeometry x="40" y="60" width="240" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="FACE" value="FaceEngine&lt;br&gt;OpenCV, CPU" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="PC">
-          <mxGeometry x="659.50" y="270" width="110" height="58" as="geometry" />
+        <mxCell id="GUI" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Optional dashboard&lt;/b&gt;&lt;br&gt;videotag gui · 127.0.0.1&lt;br&gt;Starts a separate CLI process&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="PC">
+          <mxGeometry x="360" y="60" width="300" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="VLM" value="Describer&lt;br&gt;Qwen3-VL 4B, GPU" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="PC">
-          <mxGeometry x="643.50" y="368" width="142" height="58" as="geometry" />
+        <mxCell id="LOGIN" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;NAS login&lt;/b&gt;&lt;br&gt;Environment / secret files&lt;br&gt;or OS credential store&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fillColor=#FFF5DE;strokeColor=#B28531;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="PC">
+          <mxGeometry x="40" y="220" width="220" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="VAULT" value="Credential Manager&lt;br&gt;NAS login" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="PC">
-          <mxGeometry x="635.50" y="54" width="158" height="78" as="geometry" />
+        <mxCell id="RUN" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;videotag run&lt;/b&gt;&lt;br&gt;Lock + account guard&lt;br&gt;Analyse → plan → apply&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="PC">
+          <mxGeometry x="340" y="220" width="320" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="DATA" value="Data home&lt;br&gt;state, caches, logs" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="PC">
-          <mxGeometry x="632" y="466" width="165" height="78" as="geometry" />
+        <mxCell id="ENGINE" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Local processing&lt;/b&gt;&lt;br&gt;ffmpeg: sampled frames&lt;br&gt;OpenCV: faces on CPU&lt;br&gt;Qwen3-VL 4B: text on GPU&lt;br&gt;Descriptions are optional&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="PC">
+          <mxGeometry x="40" y="440" width="280" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="API" value="Photos web API" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="NAS">
-          <mxGeometry x="24" y="70" width="128" height="46" as="geometry" />
+        <mxCell id="DATA" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Local data home&lt;/b&gt;&lt;br&gt;State, caches and evidence&lt;br&gt;Reports and logs&lt;br&gt;Dashboard reads progress here&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#FFF5DE;strokeColor=#B28531;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="PC">
+          <mxGeometry x="380" y="440" width="280" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="LIB" value="Library&lt;br&gt;photos, videos, people" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="NAS">
-          <mxGeometry x="328" y="54" width="186" height="78" as="geometry" />
+        <mxCell id="API" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Photos web API&lt;/b&gt;&lt;br&gt;Read library and originals&lt;br&gt;Write only with --apply&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fillColor=#EAF5EF;strokeColor=#4C8262;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="NAS">
+          <mxGeometry x="40" y="60" width="220" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="e11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=1.0000;exitY=0.5357;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.2632;entryDx=0;entryDy=0;" edge="1" parent="1" source="TASK" target="CLI">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="LIB" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Photos library&lt;/b&gt;&lt;br&gt;Photos · videos · people&lt;br&gt;Tags · face links&lt;br&gt;Descriptions · review album&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fillColor=#EAF5EF;strokeColor=#4C8262;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="NAS">
+          <mxGeometry x="40" y="260" width="220" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="e12" value="reads login" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;dashed=1;exitX=0.9298;exitY=0.0000;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.7436;entryDx=0;entryDy=0;" edge="1" parent="1" source="CLI" target="VAULT">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="e13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=1.0000;exitY=0.2632;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.6552;entryDx=0;entryDy=0;" edge="1" parent="1" source="CLI" target="FF">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="e14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=1.0000;exitY=0.6842;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="CLI" target="FACE">
-          <mxGeometry as="geometry" relative="1">
+        <mxCell id="e1-START-RUN" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="START" target="RUN">
+          <mxGeometry relative="1" x="0" as="geometry">
             <Array as="points">
-              <mxPoint x="754.50" y="282" />
+              <mxPoint x="200" y="300" />
+              <mxPoint x="460" y="300" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.9298;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.1379;entryDx=0;entryDy=0;" edge="1" parent="1" source="CLI" target="VLM">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="e2-GUI-RUN" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.53125;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="GUI" target="RUN">
+          <mxGeometry relative="1" x="0" as="geometry" />
         </mxCell>
-        <mxCell id="e16" value="state, caches" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;dashed=1;exitX=0.8246;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.2564;entryDx=0;entryDy=0;" edge="1" parent="1" source="CLI" target="DATA">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="e3-RUN-LOGIN" value="reads" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;dashed=1;" edge="1" parent="1" source="RUN" target="LOGIN">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="e17" value="reads library,&lt;br&gt;writes tags, faces,&lt;br&gt;descriptions, albums" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=1.0000;exitY=0.8947;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="CLI" target="API">
-          <mxGeometry as="geometry" relative="1" x="0.200">
+        <mxCell id="e4-RUN-API" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="RUN" target="API">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <mxPoint x="0" y="-16" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5-RUN-ENGINE" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="RUN" target="ENGINE">
+          <mxGeometry relative="1" x="0" as="geometry">
             <Array as="points">
-              <mxPoint x="1125" y="298" />
+              <mxPoint x="444" y="500" />
+              <mxPoint x="220" y="500" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=none;exitX=1.0000;exitY=0.5000;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.5000;entryDx=0;entryDy=0;" edge="1" parent="1" source="API" target="LIB">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="e6-RUN-DATA" value="local files" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5625;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="RUN" target="DATA">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <mxPoint x="50" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="legend" value="Legend" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
-          <mxGeometry x="40" y="648" width="200" height="106" as="geometry" />
+        <mxCell id="e7-API-LIB" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="API" target="LIB">
+          <mxGeometry relative="1" x="0" as="geometry" />
         </mxCell>
-        <mxCell id="legend-r0" value="runs on this PC" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;whiteSpace=nowrap;overflow=hidden;fillColor=#dae8fc;strokeColor=#6c8ebf;rotatable=0;portConstraint=eastwest;" vertex="1" parent="legend">
-          <mxGeometry y="28" width="200" height="26" as="geometry" />
+        <mxCell id="legend-title" value="Legend" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fontStyle=1;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="810" width="90" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="legend-r1" value="on the NAS" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;whiteSpace=nowrap;overflow=hidden;fillColor=#d5e8d4;strokeColor=#82b366;rotatable=0;portConstraint=eastwest;" vertex="1" parent="legend">
-          <mxGeometry y="54" width="200" height="26" as="geometry" />
+        <mxCell id="legend-0" value="Local software" style="rounded=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;" vertex="1" parent="1">
+          <mxGeometry x="140" y="810" width="220" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="legend-r2" value="stored data" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;whiteSpace=nowrap;overflow=hidden;fillColor=#fff2cc;strokeColor=#d6b656;rotatable=0;portConstraint=eastwest;" vertex="1" parent="legend">
-          <mxGeometry y="80" width="200" height="26" as="geometry" />
+        <mxCell id="legend-1" value="Synology Photos" style="rounded=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fillColor=#EAF5EF;strokeColor=#4C8262;" vertex="1" parent="1">
+          <mxGeometry x="384" y="810" width="220" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-2" value="Local data / login" style="rounded=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fillColor=#FFF5DE;strokeColor=#B28531;" vertex="1" parent="1">
+          <mxGeometry x="628" y="810" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-lines" value="Solid arrows: starts, uses or accesses. Dashed arrow: credential lookup. The dashboard is optional." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="860" width="1100" height="40" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

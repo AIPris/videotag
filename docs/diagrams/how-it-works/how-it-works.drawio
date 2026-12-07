@@ -1,80 +1,79 @@
-<mxfile host="app.diagrams.net" agent="code-to-diagram">
-  <diagram id="c2d-c2bdaae59fc0" name="Page-1">
-    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="605" pageHeight="1315" math="0" shadow="0">
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="Codex" version="29.0.0">
+  <diagram id="how-it-works" name="How videotag works">
+    <mxGraphModel dx="1120" dy="1210" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="1210" background="#FFFFFF" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="lib" value="1. What you already have" style="swimlane;fontStyle=1;startSize=30;html=1;whiteSpace=wrap;container=1;collapsible=0;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="182.15" y="40" width="241.60" height="173" as="geometry" />
+        <mxCell id="title" value="How videotag works" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=26;fontColor=#263549;fontStyle=1;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1040" height="35" as="geometry" />
         </mxCell>
-        <mxCell id="pc" value="2. videotag works on your PC, on its own" style="swimlane;fontStyle=1;startSize=30;html=1;whiteSpace=wrap;container=1;collapsible=0;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="40" y="269" width="525.90" height="250" as="geometry" />
+        <mxCell id="subtitle" value="Preview by default. Apply the results when you choose." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="65" width="1040" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="out" value="3. Written back into Synology Photos" style="swimlane;fontStyle=1;startSize=30;html=1;whiteSpace=wrap;container=1;collapsible=0;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="131.75" y="575" width="342.40" height="218" as="geometry" />
+        <mxCell id="LIB" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;1 · Your Synology Photos library&lt;/b&gt;&lt;br&gt;Photos with named people + videos to analyse&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF5EF;strokeColor=#4C8262;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="120" width="1040" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="me" value="4. You" style="swimlane;fontStyle=1;startSize=30;html=1;whiteSpace=wrap;container=1;collapsible=0;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=none;" vertex="1" parent="1">
-          <mxGeometry x="169.45" y="849" width="267" height="280" as="geometry" />
+        <mxCell id="PC" value="2 · Analysis stays on your PC" style="swimlane;html=1;horizontal=1;startSize=42;rounded=0;collapsible=0;fontFamily=Segoe UI;fontSize=17;fontStyle=1;fontColor=#263549;fillColor=#F4F6F8;swimlaneFillColor=#FFFFFF;strokeColor=#C8D1DC;strokeWidth=1.3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="290" width="1040" height="260" as="geometry" />
         </mxCell>
-        <mxCell id="LIB" value="Your Photos library:&lt;br&gt;photos, videos,&lt;br&gt;named people" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="lib">
-          <mxGeometry x="24" y="54" width="172" height="95" as="geometry" />
+        <mxCell id="PEOPLE" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Recognise people&lt;/b&gt;&lt;br&gt;Learn from named photo faces&lt;br&gt;Compare faces in sampled video frames&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="PC">
+          <mxGeometry x="40" y="80" width="420" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="L" value="Learns what each&lt;br&gt;person looks like" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="pc">
-          <mxGeometry x="24" y="54" width="149" height="58" as="geometry" />
+        <mxCell id="DESCRIBE" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;Describe the video&lt;/b&gt;&lt;br&gt;Read up to six sampled moments&lt;br&gt;English + German · optional GPU model&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="PC">
+          <mxGeometry x="580" y="80" width="420" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="W" value="Watches each video&lt;br&gt;and picks a few moments" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="pc">
-          <mxGeometry x="213" y="54" width="191" height="58" as="geometry" />
+        <mxCell id="TAGS" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;3 · People results in Photos&lt;/b&gt;&lt;br&gt;Name: tag + People-page link&lt;br&gt;Name?: suggestion in “videotag: to check”&lt;br&gt;Written only with --apply&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF5EF;strokeColor=#4C8262;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="80" y="650" width="420" height="140" as="geometry" />
         </mxCell>
-        <mxCell id="F" value="Spots who&lt;br&gt;is in the video" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="pc">
-          <mxGeometry x="135.90" y="168" width="135" height="58" as="geometry" />
+        <mxCell id="TEXT" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;3 · Searchable text in Photos&lt;/b&gt;&lt;br&gt;Summary, topics and objects in EN + DE&lt;br&gt;A visible place when supported by evidence&lt;br&gt;Written only with --apply&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#EAF5EF;strokeColor=#4C8262;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="620" y="650" width="420" height="140" as="geometry" />
         </mxCell>
-        <mxCell id="D" value="Describes what happens:&lt;br&gt;topics, objects, places" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="pc">
-          <mxGeometry x="310.90" y="168" width="191" height="58" as="geometry" />
+        <mxCell id="REVIEW" value="&lt;div style=&quot;line-height:1.3&quot;&gt;&lt;b&gt;4 · Review in Photos&lt;/b&gt;&lt;br&gt;Confirm with Name; remove incorrect tool tags / links&lt;br&gt;The next run remembers your corrections&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=16;fontColor=#263549;fillColor=#FFF5DE;strokeColor=#B28531;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=12;" vertex="1" parent="1">
+          <mxGeometry x="260" y="910" width="600" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="T" value="Name tag, person's&lt;br&gt;page and album" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="out">
-          <mxGeometry x="24" y="54" width="156" height="58" as="geometry" />
+        <mxCell id="e1-LIB-PEOPLE" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.2403846;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="LIB" target="PEOPLE">
+          <mxGeometry relative="1" x="0" as="geometry" />
         </mxCell>
-        <mxCell id="DE" value="Short description in&lt;br&gt;English and German" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="out">
-          <mxGeometry x="24" y="136" width="170" height="58" as="geometry" />
+        <mxCell id="e2-LIB-DESCRIBE" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.7596154;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="LIB" target="DESCRIBE">
+          <mxGeometry relative="1" x="0" as="geometry" />
         </mxCell>
-        <mxCell id="U1" value="Search and browse&lt;br&gt;in Photos as usual" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="me">
-          <mxGeometry x="48.50" y="54" width="170" height="56" as="geometry" />
+        <mxCell id="e3-PEOPLE-TAGS" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="PEOPLE" target="TAGS">
+          <mxGeometry relative="1" x="0" as="geometry" />
         </mxCell>
-        <mxCell id="U2" value="Fix anything wrong there.&lt;br&gt;The tool learns from it&lt;br&gt;and never undoes&lt;br&gt;your fixes" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="me">
-          <mxGeometry x="24" y="166" width="219" height="90" as="geometry" />
+        <mxCell id="e4-DESCRIBE-TEXT" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="DESCRIBE" target="TEXT">
+          <mxGeometry relative="1" x="0" as="geometry" />
         </mxCell>
-        <mxCell id="e13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="U1" target="U2">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="e5-TAGS-REVIEW" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="TAGS" target="REVIEW">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="850" />
+              <mxPoint x="410" y="850" />
+            </Array>
+          </mxGeometry>
         </mxCell>
-        <mxCell id="e14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.8755;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.1374;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="L" target="F">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="e6-TEXT-REVIEW" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#596779;strokeWidth=1.6;endArrow=block;endFill=1;endSize=8;fontFamily=Segoe UI;fontSize=15;fontColor=#34445A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;dashed=0;" edge="1" parent="1" source="TEXT" target="REVIEW">
+          <mxGeometry relative="1" x="0" as="geometry">
+            <Array as="points">
+              <mxPoint x="830" y="850" />
+              <mxPoint x="710" y="850" />
+            </Array>
+          </mxGeometry>
         </mxCell>
-        <mxCell id="e15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.1516;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.7855;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="W" target="F">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="legend-title" value="Legend" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=15;fontColor=#263549;fontStyle=1;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1080" width="90" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="e16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;exitX=0.7563;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.2437;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="W" target="D">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="legend-0" value="Local analysis" style="rounded=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fillColor=#EAF2FF;strokeColor=#5479A8;" vertex="1" parent="1">
+          <mxGeometry x="140" y="1080" width="220" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="e17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;strokeWidth=3;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="lib" target="pc">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="legend-1" value="Synology Photos" style="rounded=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fillColor=#EAF5EF;strokeColor=#4C8262;" vertex="1" parent="1">
+          <mxGeometry x="384" y="1080" width="220" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="e18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;strokeWidth=3;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="pc" target="out">
-          <mxGeometry as="geometry" relative="1" />
+        <mxCell id="legend-2" value="Your review" style="rounded=1;html=1;whiteSpace=wrap;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fillColor=#FFF5DE;strokeColor=#B28531;" vertex="1" parent="1">
+          <mxGeometry x="628" y="1080" width="220" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="e19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;endArrow=classic;strokeWidth=3;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="out" target="me">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
-        <mxCell id="legend" value="Legend" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1169" width="346.80" height="106" as="geometry" />
-        </mxCell>
-        <mxCell id="legend-r0" value="Done on your own PC, nothing leaves your network" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;whiteSpace=nowrap;overflow=hidden;fillColor=#dae8fc;strokeColor=#6c8ebf;rotatable=0;portConstraint=eastwest;" vertex="1" parent="legend">
-          <mxGeometry y="28" width="346.80" height="26" as="geometry" />
-        </mxCell>
-        <mxCell id="legend-r1" value="Lives in Synology Photos" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;whiteSpace=nowrap;overflow=hidden;fillColor=#d5e8d4;strokeColor=#82b366;rotatable=0;portConstraint=eastwest;" vertex="1" parent="legend">
-          <mxGeometry y="54" width="346.80" height="26" as="geometry" />
-        </mxCell>
-        <mxCell id="legend-r2" value="You" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;whiteSpace=nowrap;overflow=hidden;fillColor=#fff2cc;strokeColor=#d6b656;rotatable=0;portConstraint=eastwest;" vertex="1" parent="legend">
-          <mxGeometry y="80" width="346.80" height="26" as="geometry" />
+        <mxCell id="legend-lines" value="The review album contains suggestions, not every confident match. User-owned tags and text are preserved." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Segoe UI;fontSize=14;fontColor=#263549;fontStyle=0;strokeColor=none;fillColor=none;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1130" width="1040" height="40" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

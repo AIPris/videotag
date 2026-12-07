@@ -1,6 +1,6 @@
 # Architecture
 
-`videotag` is a command-line program with no server and no database. A run reads the Photos library through its web API, analyses the videos it has not seen, decides what to write, and writes it back. Everything it needs to remember is a few small files in one data folder. Diagram sources (`.mmd`, editable `.drawio`) are in `docs/diagrams/`.
+`videotag` runs as a command-line program, with an optional local web dashboard and no database. A run reads the Photos library through its web API, reuses or builds video analysis, plans changes, and writes them back only with `--apply`. State, caches, evidence and reports live in one data folder. The [diagram index](diagrams/README.md) links to the PNGs, editable draw.io sources, Mermaid versions and revision history.
 
 ![System overview](diagrams/system-overview/system-overview.png)
 
@@ -19,6 +19,8 @@
 
 ![One run](diagrams/run-pipeline/run-pipeline.png)
 
+Before the pipeline starts, the CLI takes the run lock, loads the login, checks that the saved data belongs to that account, and logs in to the NAS.
+
 1. **load_library**: all photos and videos with their tags, people and descriptions. A dry run that was given an album checks it now, before the long step below.
 2. **build_references**: for every *named* person, collect known faces (see below). The faces found in each photo are kept per photo (`state/reffaces/`), so only new or changed photos are read; the phase writes a counter (`references: 600 of 2432 photos`) to the log.
 3. **person_models**: one model per person with its own similarity threshold. The accuracy report (`reports/accuracy.json`) is worked out here from the same data.
@@ -26,21 +28,21 @@
 5. **analyse_videos**: faces and description of every video, from the caches where possible. A dry run may look at a slice only (`--limit`, `--new-only`, `--album`); a real run always covers the whole library. The next videos are fetched and read on a helper thread while the vision-language model describes the current one (see below). Each result is also appended to `reports/current-run.jsonl` as it is made, which is what the dashboard shows while the run is going.
 6. **match_video**: who is in the video.
 7. **plan_***: four pure planners compute the changes for tags, People-page face links, descriptions and albums. Nothing has been written yet.
-8. **--apply?** Without it the plan is only logged. With it, the changes are executed (capped by `--max-writes` per kind), the state is saved after each write, and a JSON report is written.
+8. **--apply?** Without it the plan is logged, Photos is unchanged, and feedback state is not saved. With it, changes are executed (capped by `--max-writes` per kind) and state is saved after each write. Album membership is replanned from the tag writes that actually succeeded. Both modes update local analysis artifacts and write a final JSON report.
 
 ### Analysing a video once
 
 ![Video analysis](diagrams/video-analysis/video-analysis.png)
 
-Downloading and detecting are the slow parts, matching is cheap. Per video the tool caches the faces (embedding and position, `state/faces/<id>.npz`) and the description (`state/describe/<id>.json`), keyed by file size, modification time and model/prompt version. A changed reference set or threshold therefore never needs the videos again, and an unchanged library costs seconds per run. The video is downloaded at most once per run, to a temporary folder that is deleted afterwards.
+Downloading and detecting are the slow parts, matching is cheap. Per video the tool caches the faces (embedding and position, `state/faces/<id>.npz`) and the description (`state/describe/<id>.json`), keyed by file size, modification time and model/prompt version. Changed references or thresholds reuse the saved faces for matching, though missing or outdated evidence crops can still require a download. The analysis stage downloads a video at most once and removes its temporary folder afterwards. Applying a new People-page link can download it separately to extract the crop uploaded to Photos.
 
 **Sampling rules.** How a video is cut into frames is a *rule*, stored inside the saved faces. `thorough` is two frames a second throughout (every result made before presets existed used it, and its ffmpeg call is unchanged, so those results are still read as they are). `balanced` and `fast` keep two a second for the first 30 s and then one every 2 s or 4 s, in two ffmpeg passes; a clip that ends inside the first 30 s is cut exactly as under `thorough`. A preset only applies to videos without a saved result, so changing it never redoes the old ones (`--reanalyse` does that on purpose). A frame number only means something under the rule that counted it, so the face crop written to Photos and the evidence crops are cut under the rule stored with the faces, not the one in use now, and the description model's six frames are spread evenly in time whatever the rule.
 
-**Twins.** A file that sits in the library under two ids (same name, size and time) is fetched, cut and described once; the other id gets a copy of the result, saved under its own id so that it counts as analysed from then on. Rows of the report say which video a copy shares (`twin_of`), and the dashboard lists them so you can tidy up in Photos. The tool never deletes a video.
+**Twins.** A file that sits in the library under two ids (same name, size and time) shares missing analysis results with the first id, saving them under each id. Each twin keeps its own valid cached faces and description; independently cached faces can need their own evidence download. Rows of the report identify the first video (`twin_of`), and the dashboard lists the twins so you can tidy up in Photos. The tool never deletes a video.
 
-**Evidence.** For every person a video matches, the best few faces that counted as hits for that person are cut out of the frames and kept (`state/evidence/<video>/<person>-<n>.jpg`). They are made wherever the frames are already in hand: when the video is analysed, and once for a cached video that matches someone but has no crops yet (a cached video that is not downloaded is never downloaded for this). If the crops cannot be cut for a video's faces (the frames do not line up, or a crop fails) that is remembered in `skipped.txt` in its folder, so the video is not fetched on every run; a failed download is not remembered, and it never costs a cached video its results. They stay on this PC.
+**Evidence.** For every person a video matches, the best few faces that counted as hits for that person are cut out of the frames and kept (`state/evidence/<video>/<person>-<n>.jpg`). They are made during analysis and refreshed when a cached video's matching crops are missing or outdated; that refresh can download the video again. If the crops cannot be cut for a video's faces (the frames do not line up, or a crop fails) that is remembered in `skipped.txt` in its folder, so the same evidence is not retried on every run. A failed download is not remembered, and an evidence-only failure preserves the cached analysis results. Evidence crops stay on this PC.
 
-Fetching (network), cutting frames and finding faces (CPU), and describing (GPU) use different hardware, so a helper thread prepares up to eight videos ahead while the calling thread runs the model. The helper keeps only the six frames the model needs, so running ahead costs next to nothing on disk, and only the calling thread uses the model. The results are the same as handling one video at a time, and they come back in library order. A video that cannot be fetched or cut is skipped with an error row; any other error stops the run at that video. ffmpeg gets two hours for a video and ffprobe two minutes, so a clip that makes either hang becomes an error row instead of stalling the run, and the client rides out a NAS that is away for a moment or a session that ends (see [the API notes](synology-photos-api.md)).
+Fetching (network), cutting frames and finding faces (CPU), and describing (GPU) use different hardware, so a helper thread prepares up to eight videos ahead while the calling thread runs the model. The helper keeps only the six frames the model needs, so running ahead costs next to nothing on disk, and only the calling thread uses the model. The results are the same as handling one video at a time, and they come back in library order. Fetch or frame-cut failures normally produce an error row; an evidence-only failure preserves cached results. A model failure leaves the faces usable and is retried next run. Other unhandled errors stop the run at that video. ffmpeg gets two hours for a video and ffprobe two minutes, so a clip that makes either hang becomes an error row instead of stalling the run, and the client rides out a NAS that is away for a moment or a session that ends (see [the API notes](synology-photos-api.md)).
 
 ## How people are recognised
 
@@ -65,9 +67,9 @@ Every write the tool makes is recorded in `state/state.json`. **Only what is rec
 
 ### The feedback loop
 
-![Feedback states](diagrams/feedback-states/feedback-states.png)
+![Feedback from edits in Photos](diagrams/feedback-states/feedback-states.png)
 
-The tool's output is the question and the user's edit in Photos is the answer. On every run `sync_feedback` compares the recorded writes with what Photos shows now:
+The tool's output is the question and the user's edit in Photos is the answer. On every run the tag, face and description feedback functions compare recorded writes with what Photos shows now. The diagram maps edits to their effects: confirmations and rejections are separate records, so deleting a tool-created face link can reject a pair that was already confirmed. A missing tool tag records rejection only when the pair is not confirmed.
 
 | The tool wrote | It is now | Meaning | Reaction |
 |---|---|---|---|
@@ -162,6 +164,6 @@ accounts/<name>-<id>/ the data of accounts you switched away from (state, report
 
 - The face-link calls are undocumented and could change with a Photos update.
 - The reference photos are still downloaded in full once (`cache/photos`); only their faces are kept per photo. Keeping the faces and dropping the photos would save the disk space.
-- A cached video that matches someone is downloaded once more, the first run after crops were introduced, to cut its evidence.
+- Missing or outdated evidence can require another download even when a video's face analysis is cached.
 - The description model needs a GPU, so a container on the NAS could only do the people part (`--no-describe`) unless the NAS has a GPU.
 - Topics, objects and places come from a small model and are written as free text, not as a controlled vocabulary.
